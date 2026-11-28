@@ -115,6 +115,12 @@ const CONSULTING_AREAS = [
   },
 ];
 
+const AREA_ROUTES: Record<string, string> = {
+  "hr-strategy": "/hr-strategy-advisory",
+  "area-org-design": "/organizational-design",
+  "area-performance": "/performance-management",
+};
+
 const FULL_SPECTRUM_SERVICES = [
   {
     id: "org-design",
@@ -610,13 +616,9 @@ export default function HrConsultingClient() {
                   </div>
 
                   <div className="mt-6 pt-4 border-t border-slate-100">
-                    {id === "hr-strategy" || id === "area-org-design" ? (
+                    {AREA_ROUTES[id] ? (
                       <Link
-                        href={
-                          id === "hr-strategy"
-                            ? "/hr-strategy-advisory"
-                            : "/organizational-design"
-                        }
+                        href={AREA_ROUTES[id]}
                         className="inline-flex items-center gap-1.5 text-[0.875rem] font-semibold text-brand-primary hover:gap-2.5 transition-all duration-200"
                       >
                         Learn More
