@@ -9,6 +9,7 @@ import {
   Briefcase,
   ExternalLink,
   LayoutGrid,
+  LogOut,
   Menu,
   Users,
   X,
@@ -16,7 +17,17 @@ import {
 import { VirtusHexLogo } from "@/components/BrandMarks";
 import { useAdminData } from "@/components/admin/AdminContext";
 import { MOCK_ACTIVITY_FEED } from "@/data/mockAdminData";
+import { logoutAction } from "@/lib/actions/authActions";
 import { EASE_OUT_QUINT } from "@/lib/motion";
+
+function getEmailInitials(email: string): string {
+  const local = email.split("@")[0] ?? "";
+  const segments = local.split(/[._-]+/).filter(Boolean);
+  if (segments.length >= 2) {
+    return `${segments[0][0]}${segments[1][0]}`.toUpperCase();
+  }
+  return local.slice(0, 2).toUpperCase() || "AD";
+}
 
 const NAV_ITEMS = [
   {
@@ -41,9 +52,11 @@ const NAV_ITEMS = [
 
 function SidebarNavContent({
   pathname,
+  adminEmail,
   onNavigate,
 }: {
   pathname: string;
+  adminEmail: string;
   onNavigate?: () => void;
 }) {
   return (
@@ -95,8 +108,15 @@ function SidebarNavContent({
         </nav>
       </div>
 
-      {/* Bottom Utility Link */}
-      <div className="pt-[20px] border-t border-[#ECEEF4]">
+      {/* Bottom Utility Links & Sign Out */}
+      <div className="pt-[18px] border-t border-[#ECEEF4] space-y-[6px]">
+        <p
+          title={adminEmail}
+          className="px-[12px] pb-[4px] text-[11.5px] text-[#9AA0B5] truncate"
+        >
+          {adminEmail}
+        </p>
+
         <a
           href="/"
           target="_blank"
@@ -106,6 +126,16 @@ function SidebarNavContent({
           <span>View Live Site</span>
           <ExternalLink className="w-[14px] h-[14px] text-[#9AA0B5] shrink-0" />
         </a>
+
+        <form action={logoutAction}>
+          <button
+            type="submit"
+            className="w-full flex items-center justify-between px-[12px] py-[8px] rounded-xl text-[13px] font-medium text-[#7C8299] hover:text-red-600 hover:bg-red-50/70 transition-colors cursor-pointer"
+          >
+            <span>Sign Out</span>
+            <LogOut className="w-[14px] h-[14px] shrink-0" />
+          </button>
+        </form>
       </div>
     </>
   );
@@ -113,9 +143,12 @@ function SidebarNavContent({
 
 export default function AdminShell({
   children,
+  adminEmail,
 }: {
   children: React.ReactNode;
+  adminEmail: string;
 }) {
+  const initials = getEmailInitials(adminEmail);
   const pathname = usePathname();
   const { candidates, recruiters } = useAdminData();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -166,7 +199,7 @@ export default function AdminShell({
     <div className="min-h-screen flex bg-white text-[#161822]">
       {/* Desktop Minimal White Left Sidebar */}
       <aside className="w-[228px] bg-white border-r border-[#ECEEF4] px-[20px] py-[28px] hidden md:flex flex-col justify-between shrink-0 md:sticky md:top-0 md:h-screen">
-        <SidebarNavContent pathname={pathname} />
+        <SidebarNavContent pathname={pathname} adminEmail={adminEmail} />
       </aside>
 
       {/* Mobile Navigation Drawer */}
@@ -199,6 +232,7 @@ export default function AdminShell({
               </button>
               <SidebarNavContent
                 pathname={pathname}
+                adminEmail={adminEmail}
                 onNavigate={() => setMobileMenuOpen(false)}
               />
             </motion.aside>
@@ -218,11 +252,14 @@ export default function AdminShell({
           </Link>
 
           <div className="flex items-center gap-[10px]">
-            <span className="inline-flex items-center gap-[6px] border border-[#ECEEF4] rounded-full py-[4px] pl-[5px] pr-[10px] text-[12px] font-medium text-[#161822]">
+            <span
+              title={adminEmail}
+              className="inline-flex items-center gap-[6px] border border-[#ECEEF4] rounded-full py-[4px] pl-[5px] pr-[10px] text-[12px] font-medium text-[#161822]"
+            >
               <span className="w-[22px] h-[22px] rounded-full bg-[#F3F4FF] text-[#4B4AEF] text-[10px] font-semibold flex items-center justify-center">
-                AT
+                {initials}
               </span>
-              Admin
+              <span className="max-w-[110px] truncate">{adminEmail}</span>
             </span>
             <button
               type="button"
@@ -254,12 +291,15 @@ export default function AdminShell({
             <span className="w-[6px] h-[6px] rounded-full bg-[#4B4AEF] absolute top-[7px] right-[8px]" />
           </button>
 
-          <div className="inline-flex items-center gap-[8px] border border-[#ECEEF4] rounded-full py-[5px] pl-[6px] pr-[12px]">
+          <div
+            title={adminEmail}
+            className="inline-flex items-center gap-[8px] border border-[#ECEEF4] rounded-full py-[5px] pl-[6px] pr-[12px] min-w-0"
+          >
             <span className="w-[24px] h-[24px] rounded-full bg-[#F3F4FF] text-[#4B4AEF] text-[10.5px] font-semibold flex items-center justify-center shrink-0">
-              AT
+              {initials}
             </span>
-            <span className="text-[13px] font-medium text-[#161822] whitespace-nowrap">
-              Admin Team
+            <span className="max-w-[148px] truncate text-[12.5px] font-medium text-[#161822]">
+              {adminEmail}
             </span>
           </div>
 
