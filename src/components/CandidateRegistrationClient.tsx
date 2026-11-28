@@ -645,13 +645,20 @@ export default function CandidateRegistrationClient() {
             return;
           }
 
+          const uploadFile =
+            !form.resumeFile.type && fileType
+              ? new File([form.resumeFile], form.resumeFile.name, {
+                  type: fileType,
+                })
+              : form.resumeFile;
+
           const supabase = createClient();
           const { error: uploadError } = await supabase.storage
             .from("documents")
             .uploadToSignedUrl(
               uploadRes.path,
               uploadRes.token,
-              form.resumeFile,
+              uploadFile,
               fileType ? { contentType: fileType } : undefined
             );
 
