@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -10,7 +10,7 @@ import {
   useReducedMotion,
   useScroll,
 } from "framer-motion";
-import { Briefcase, Menu, X } from "lucide-react";
+import { Briefcase, ChevronDown, Menu, X } from "lucide-react";
 import { VirtusHexLogo } from "@/components/BrandMarks";
 import { NAV_LINKS, SITE_INFO } from "@/data/siteData";
 import { EASE_OUT_QUINT } from "@/lib/motion";
@@ -19,13 +19,54 @@ interface NavbarProps {
   onOpenEnquiry: (defaultService?: string) => void;
 }
 
+const HR_SERVICES_MENU = [
+  { label: "HR Services Overview", href: "/hr-services" as const },
+  { label: "Recruitment & Staffing", service: "Recruitment & Staffing" },
+  { label: "Hire from India", service: "Hire from India" },
+  { label: "RPO Services", service: "RPO Services" },
+  { label: "Employer Enquiry", service: "Recruitment & Staffing" },
+];
+
 export default function Navbar({ onOpenEnquiry }: NavbarProps) {
   const [scrolled, setScrolled] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [servicesOpen, setServicesOpen] = useState(false);
+  const [mobileServicesOpen, setMobileServicesOpen] = useState(false);
+  const servicesMenuRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
   const reducedMotion = Boolean(useReducedMotion());
   const { scrollY } = useScroll();
+
+  useEffect(() => {
+    setServicesOpen(false);
+    setMobileOpen(false);
+    setMobileServicesOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!servicesOpen) return;
+
+    const handlePointerDown = (e: PointerEvent) => {
+      if (
+        servicesMenuRef.current &&
+        !servicesMenuRef.current.contains(e.target as Node)
+      ) {
+        setServicesOpen(false);
+      }
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setServicesOpen(false);
+    };
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [servicesOpen]);
 
   useMotionValueEvent(scrollY, "change", (latest) => {
     if (mobileOpen) {
@@ -45,6 +86,7 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
       const delta = latest - prev;
       if (delta > 6) {
         setHidden(true);
+        setServicesOpen(false);
       } else if (delta < -4) {
         setHidden(false);
       }
@@ -77,24 +119,99 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
           </span>
         </Link>
 
-        {/* Center: Clean 6-Link Navigation */}
+        {/* Center: Clean Navigation */}
         <nav
           aria-label="Primary"
-          className="hidden lg:flex items-center justify-center gap-8 text-[0.90625rem] font-medium text-brand-ink/80"
+          className="hidden lg:flex items-center justify-center gap-6 xl:gap-8 text-[0.90625rem] font-medium text-brand-ink/80"
         >
           {NAV_LINKS.map((link, idx) => {
+            const isServices = link.href === "/hr-services";
             const isActive =
               (link.href === "/about" && pathname === "/about") ||
-              (link.href === "/hr-services" && pathname === "/hr-services") ||
+              (isServices && pathname === "/hr-services") ||
               (link.href === "/industries" && pathname === "/industries") ||
               (link.href === "/resources" && pathname === "/resources") ||
               (link.href === "/contact" && pathname === "/contact") ||
               (idx === 0 && pathname === "/");
+
+            if (isServices) {
+              return (
+                <div key={link.href} ref={servicesMenuRef} className="relative">
+                  <button
+                    type="button"
+                    aria-expanded={servicesOpen}
+                    aria-haspopup="menu"
+                    onClick={() => setServicesOpen((prev) => !prev)}
+                    className={`inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1 transition-colors duration-200 hover:text-brand-primary ${
+                      isActive || servicesOpen
+                        ? "text-brand-primary font-semibold bg-brand-primarySoft/60"
+                        : "text-brand-ink"
+                    }`}
+                  >
+                    <span>{link.label}</span>
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                        servicesOpen ? "rotate-180" : ""
+                      }`}
+                    />
+                  </button>
+
+                  <AnimatePresence>
+                    {servicesOpen && (
+                      <motion.div
+                        role="menu"
+                        initial={{ opacity: 0, y: 8, scale: 0.98 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: 6, scale: 0.98 }}
+                        transition={
+                          reducedMotion
+                            ? { duration: 0 }
+                            : { duration: 0.18, ease: EASE_OUT_QUINT }
+                        }
+                        className="absolute left-1/2 -translate-x-1/2 top-full mt-3 w-60 rounded-2xl bg-white border border-slate-200/80 shadow-[0_18px_40px_-12px_rgba(22,24,34,0.16)] p-2 z-50"
+                      >
+                        {HR_SERVICES_MENU.map((item) =>
+                          item.href ? (
+                            <Link
+                              key={item.label}
+                              role="menuitem"
+                              href={item.href}
+                              onClick={() => setServicesOpen(false)}
+                              className={`block rounded-xl px-3.5 py-2.5 text-[0.84375rem] transition-colors ${
+                                pathname === "/hr-services"
+                                  ? "bg-brand-primarySoft text-brand-primary font-semibold"
+                                  : "text-brand-ink font-medium hover:bg-brand-surface hover:text-brand-primary"
+                              }`}
+                            >
+                              {item.label}
+                            </Link>
+                          ) : (
+                            <button
+                              key={item.label}
+                              role="menuitem"
+                              type="button"
+                              onClick={() => {
+                                setServicesOpen(false);
+                                onOpenEnquiry(item.service);
+                              }}
+                              className="w-full text-left block rounded-xl px-3.5 py-2.5 text-[0.84375rem] font-medium text-brand-inkMuted hover:bg-brand-surface hover:text-brand-primary transition-colors"
+                            >
+                              {item.label}
+                            </button>
+                          )
+                        )}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              );
+            }
+
             return (
               <Link
                 key={link.href}
                 href={link.href}
-                className={`transition-colors duration-200 hover:text-brand-primary ${
+                className={`whitespace-nowrap transition-colors duration-200 hover:text-brand-primary ${
                   isActive ? "text-brand-primary font-semibold" : "text-brand-ink"
                 }`}
               >
@@ -104,12 +221,12 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
           })}
         </nav>
 
-        {/* Right: Single Indigo Pill CTA (Exact Reference Match) */}
+        {/* Right: Single Indigo Pill CTA */}
         <div className="flex items-center justify-end gap-3">
           <button
             type="button"
             onClick={() => onOpenEnquiry("Recruitment & Staffing")}
-            className="hidden md:inline-flex items-center gap-2 rounded-full bg-brand-primary hover:bg-brand-primaryHover text-white px-5 py-2.5 text-[0.84375rem] font-semibold shadow-pill transition-all duration-200 hover:-translate-y-0.5"
+            className="hidden md:inline-flex items-center gap-2 rounded-full bg-brand-primary hover:bg-brand-primaryHover text-white px-5 py-2.5 text-[0.84375rem] font-semibold shadow-pill transition-all duration-200 hover:-translate-y-0.5 whitespace-nowrap"
           >
             <Briefcase className="w-3.5 h-3.5" strokeWidth={2.2} />
             Hire a talent
@@ -137,16 +254,67 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
             className="lg:hidden absolute top-full inset-x-0 bg-white border-b border-slate-200 shadow-lg px-5 py-5"
           >
             <div className="flex flex-col gap-1">
-              {NAV_LINKS.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  onClick={() => setMobileOpen(false)}
-                  className="rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-700 hover:bg-brand-primarySoft hover:text-brand-primary transition-colors"
-                >
-                  {link.label}
-                </Link>
-              ))}
+              {NAV_LINKS.map((link) => {
+                if (link.href === "/hr-services") {
+                  return (
+                    <div key={link.href} className="flex flex-col">
+                      <button
+                        type="button"
+                        aria-expanded={mobileServicesOpen}
+                        onClick={() => setMobileServicesOpen((prev) => !prev)}
+                        className="flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-700 hover:bg-brand-primarySoft hover:text-brand-primary transition-colors"
+                      >
+                        <span>{link.label}</span>
+                        <ChevronDown
+                          className={`w-4 h-4 transition-transform duration-200 ${
+                            mobileServicesOpen ? "rotate-180" : ""
+                          }`}
+                        />
+                      </button>
+
+                      {mobileServicesOpen && (
+                        <div className="ml-3 pl-3 border-l border-slate-200 flex flex-col gap-1 my-1">
+                          {HR_SERVICES_MENU.map((item) =>
+                            item.href ? (
+                              <Link
+                                key={item.label}
+                                href={item.href}
+                                onClick={() => setMobileOpen(false)}
+                                className="rounded-lg px-3 py-2 text-[0.8125rem] font-semibold text-brand-primary hover:bg-brand-primarySoft transition-colors"
+                              >
+                                {item.label}
+                              </Link>
+                            ) : (
+                              <button
+                                key={item.label}
+                                type="button"
+                                onClick={() => {
+                                  setMobileOpen(false);
+                                  onOpenEnquiry(item.service);
+                                }}
+                                className="text-left rounded-lg px-3 py-2 text-[0.8125rem] font-medium text-slate-600 hover:bg-brand-surface hover:text-brand-primary transition-colors"
+                              >
+                                {item.label}
+                              </button>
+                            )
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                }
+
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    onClick={() => setMobileOpen(false)}
+                    className="rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-700 hover:bg-brand-primarySoft hover:text-brand-primary transition-colors"
+                  >
+                    {link.label}
+                  </Link>
+                );
+              })}
             </div>
             <button
               type="button"
