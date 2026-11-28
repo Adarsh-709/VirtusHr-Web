@@ -21,7 +21,6 @@ interface NavbarProps {
 
 const HR_SERVICES_MENU = [
   { label: "HR Services Overview", href: "/hr-services" as const },
-  { label: "HR Consulting", href: "/hr-consulting" as const },
   { label: "Recruitment & Staffing", href: "/recruitment-staffing" as const },
   { label: "Hire from India", href: "/hire-from-india" as const },
   { label: "RPO Services", href: "/rpo-services" as const },
@@ -115,7 +114,7 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
           : "bg-transparent py-5"
       }`}
     >
-      <div className="max-w-[1400px] mx-auto px-5 sm:px-8 grid grid-cols-2 lg:grid-cols-3 items-center">
+      <div className="max-w-[1400px] mx-auto px-5 sm:px-8 grid grid-cols-2 lg:grid-cols-[auto_1fr_auto] items-center gap-4">
         {/* Left: Brand Logo */}
         <Link href="/#home" className="inline-flex items-center gap-2.5 group justify-self-start">
           <VirtusHexLogo className="w-8 h-8 transition-transform duration-200 group-hover:scale-[1.04]" />
@@ -127,18 +126,18 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
         {/* Center: Clean Navigation */}
         <nav
           aria-label="Primary"
-          className="hidden lg:flex items-center justify-center gap-6 xl:gap-8 text-[0.90625rem] font-medium text-brand-ink/80"
+          className="hidden lg:flex items-center justify-center gap-5 xl:gap-7 text-[0.90625rem] font-medium text-brand-ink/80"
         >
           {NAV_LINKS.map((link, idx) => {
             const isServices = link.href === "/hr-services";
             const isServicesRoute =
               pathname === "/hr-services" ||
-              pathname === "/hr-consulting" ||
               pathname === "/recruitment-staffing" ||
               pathname === "/hire-from-india" ||
               pathname === "/rpo-services";
             const isActive =
               (link.href === "/about" && pathname === "/about") ||
+              (link.href === "/hr-consulting" && pathname === "/hr-consulting") ||
               (isServices && isServicesRoute) ||
               (link.href === "/industries" && pathname === "/industries") ||
               (link.href === "/resources" && pathname === "/resources") ||

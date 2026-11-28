@@ -31,6 +31,7 @@ export const NAV_LINKS = [
   { label: "Home", href: "/#home" },
   { label: "About", href: "/about" },
   { label: "Jobs", href: "/#jobs" },
+  { label: "HR Consulting", href: "/hr-consulting" },
   { label: "HR Services", href: "/hr-services" },
   { label: "Industries", href: "/industries" },
   { label: "Resources", href: "/resources" },
