@@ -34,7 +34,7 @@ export const NAV_LINKS = [
   { label: "Services", href: "/#services" },
   { label: "Industries", href: "/#industries" },
   { label: "Resources", href: "/resources" },
-  { label: "Contact", href: "/#contact" },
+  { label: "Contact", href: "/contact" },
 ];
 
 export const SERVICES: ServiceItem[] = [
