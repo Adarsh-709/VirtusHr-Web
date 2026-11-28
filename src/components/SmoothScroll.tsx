@@ -31,9 +31,12 @@ export default function SmoothScroll({
 
     const handleAnchorClick = (e: MouseEvent) => {
       const target = e.target as HTMLElement | null;
-      const anchor = target?.closest('a[href^="#"]') as HTMLAnchorElement | null;
+      const anchor = target?.closest('a[href^="#"], a[href^="/#"]') as HTMLAnchorElement | null;
       if (!anchor) return;
-      const hash = anchor.getAttribute("href");
+      const rawHref = anchor.getAttribute("href");
+      if (!rawHref) return;
+      if (rawHref.startsWith("/#") && window.location.pathname !== "/") return;
+      const hash = rawHref.startsWith("/#") ? rawHref.slice(1) : rawHref;
       if (!hash || hash === "#") return;
       const section = document.querySelector(hash);
       if (section) {
