@@ -6,10 +6,10 @@ import {
   Check,
   CheckCircle2,
   ExternalLink,
-  FileText,
   Save,
   X,
 } from "lucide-react";
+import SignedDocumentRow from "@/components/admin/SignedDocumentRow";
 import SlideOverOverlay from "@/components/admin/SlideOverOverlay";
 import { RecruiterStatusBadge } from "@/components/admin/StatusBadge";
 import {
@@ -17,7 +17,6 @@ import {
   formatAdminDate,
   formatOpeningsLabel,
   getInitials,
-  getResumeFormatLabel,
 } from "@/components/admin/adminStyles";
 import type {
   PortalMutationResult,
@@ -326,40 +325,14 @@ export default function RequisitionDetailDrawer({
                 </p>
               </div>
 
-              {requisition.jdFileUrl ? (
-                <div className="rounded-xl border border-[#ECEEF4] bg-[#FAFBFD] p-[14px] flex flex-wrap items-center justify-between gap-[12px]">
-                  <div className="flex items-center gap-[10px] min-w-0">
-                    <div className="w-[36px] h-[36px] rounded-lg bg-[#F3F4FF] text-[#4B4AEF] flex items-center justify-center shrink-0">
-                      <FileText className="w-[16px] h-[16px]" />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-[13px] font-semibold text-[#161822] truncate">
-                        {requisition.jdFileName ?? "Job Description"}
-                      </p>
-                      <p className="text-[11.5px] text-[#8E95AA]">
-                        {requisition.jdFileName
-                          ? getResumeFormatLabel(requisition.jdFileName)
-                          : "JD"}{" "}
-                        &middot; Supabase Storage
-                      </p>
-                    </div>
-                  </div>
-
-                  <a
-                    href={requisition.jdFileUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-[6px] px-[12px] py-[7px] rounded-lg bg-[#6366F1]/90 hover:bg-[#4B4AEF] text-white text-[12px] font-medium transition-colors shrink-0"
-                  >
-                    <span>Open JD</span>
-                    <ExternalLink className="w-[13px] h-[13px]" />
-                  </a>
-                </div>
-              ) : (
-                <div className="rounded-xl border border-dashed border-[#DCE0EB] bg-[#FAFBFD] px-[14px] py-[14px] text-[12.5px] text-[#8E95AA]">
-                  No JD file attached
-                </div>
-              )}
+              <SignedDocumentRow
+                filePath={requisition.jdFileUrl}
+                fileName={requisition.jdFileName}
+                fallbackTitle="Job Description"
+                fallbackFormatLabel="JD"
+                buttonLabel="Open JD"
+                emptyLabel="No JD file attached"
+              />
             </section>
 
             {/* 6. Timeline & Authorization */}

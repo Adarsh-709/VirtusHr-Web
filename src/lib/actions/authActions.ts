@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { isAuthorizedAdminUser } from "@/lib/supabase/adminAuth";
 import { createClient } from "@/lib/supabase/server";
 
 export type AuthActionState = {
@@ -20,13 +21,20 @@ export async function loginAction(
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({
+  const { data, error } = await supabase.auth.signInWithPassword({
     email,
     password,
   });
 
   if (error) {
     return { error: "Invalid email or password. Please try again." };
+  }
+
+  if (!isAuthorizedAdminUser(data.user)) {
+    await supabase.auth.signOut();
+    return {
+      error: "This account is not authorized to access the admin portal.",
+    };
   }
 
   revalidatePath("/admin", "layout");

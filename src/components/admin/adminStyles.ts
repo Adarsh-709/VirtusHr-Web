@@ -16,9 +16,11 @@ export const CANDIDATE_STATUSES: CandidateStatus[] = [
 
 export const CANDIDATE_AVAILABILITIES: CandidateAvailability[] = [
   "Immediate",
-  "15 Days",
-  "30 Days",
-  "60 Days",
+  "15 Days Notice",
+  "30 Days Notice",
+  "60 Days Notice",
+  "90 Days Notice",
+  "Available After Graduation",
 ];
 
 export const RECRUITER_STATUSES: RecruiterRequestStatus[] = [

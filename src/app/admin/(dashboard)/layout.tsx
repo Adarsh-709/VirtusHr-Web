@@ -6,7 +6,7 @@ import {
   fetchCandidatesAction,
   fetchRecruiterRequestsAction,
 } from "@/lib/actions/portalActions";
-import { createClient } from "@/lib/supabase/server";
+import { requireAdminUser } from "@/lib/supabase/adminAuth";
 import type { AdminActivityItem } from "@/types/admin";
 
 export const dynamic = "force-dynamic";
@@ -26,12 +26,8 @@ export default async function AdminLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
+  const adminUser = await requireAdminUser();
+  if (!adminUser) {
     redirect("/admin/login");
   }
 
@@ -74,7 +70,7 @@ export default async function AdminLayout({
       initialRequisitions={requisitions}
     >
       <AdminShell
-        adminEmail={user.email ?? "admin@virtushrsolutions.com"}
+        adminEmail={adminUser.email ?? "admin@virtushrsolutions.com"}
         recentActivity={combinedActivity}
       >
         {children}

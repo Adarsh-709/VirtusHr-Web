@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { isAuthorizedAdminUser } from "@/lib/supabase/adminAllowlist";
 
 export async function middleware(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
@@ -35,9 +36,10 @@ export async function middleware(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
+  const isAdmin = isAuthorizedAdminUser(user);
   const { pathname } = request.nextUrl;
 
-  if (!user && pathname !== "/admin/login") {
+  if (!isAdmin && pathname !== "/admin/login") {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/admin/login";
     const redirectResponse = NextResponse.redirect(loginUrl);
@@ -47,7 +49,7 @@ export async function middleware(request: NextRequest) {
     return redirectResponse;
   }
 
-  if (user && pathname === "/admin/login") {
+  if (isAdmin && pathname === "/admin/login") {
     const adminUrl = request.nextUrl.clone();
     adminUrl.pathname = "/admin";
     const redirectResponse = NextResponse.redirect(adminUrl);

@@ -1,7 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { requireAdminUser } from "@/lib/supabase/adminAuth";
 import type {
   Candidate,
   CandidateStatus,
@@ -26,6 +27,13 @@ const MONTHS_SHORT = [
   "Dec",
 ] as const;
 
+const DOCUMENTS_BUCKET = "documents";
+const SIGNED_URL_EXPIRY_SECONDS = 300;
+const DOCUMENT_PATH_RE =
+  /^(resumes|jds)\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9._-]+$/;
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 const VALID_CANDIDATE_STATUSES = new Set<CandidateStatus>([
   "New",
   "Reviewing",
@@ -45,6 +53,10 @@ const VALID_RECRUITER_STATUSES = new Set<RecruiterRequestStatus>([
 
 const VALID_WORK_MODES = new Set<WorkMode>(["On-site", "Hybrid", "Remote"]);
 
+export type SignedDocumentUrlResult =
+  | { success: true; url: string }
+  | { success: false; error: string };
+
 function formatTimestampDate(value: unknown): string {
   if (typeof value !== "string" || !value.trim()) return "—";
   const date = new Date(value);
@@ -53,6 +65,19 @@ function formatTimestampDate(value: unknown): string {
   const month = MONTHS_SHORT[date.getUTCMonth()];
   const year = date.getUTCFullYear();
   return `${day} ${month} ${year}`;
+}
+
+function formatStoredFileSize(value: unknown): string | undefined {
+  if (value === null || value === undefined || value === "") return undefined;
+  const numeric = typeof value === "number" ? value : Number(value);
+  if (Number.isFinite(numeric) && numeric > 0) {
+    if (numeric >= 1024 * 1024) {
+      return `${(numeric / (1024 * 1024)).toFixed(1)} MB`;
+    }
+    return `${Math.max(1, Math.round(numeric / 1024))} KB`;
+  }
+  const text = String(value).trim();
+  return text || undefined;
 }
 
 function normalizeStringArray(value: unknown): string[] {
@@ -95,24 +120,26 @@ function normalizeWorkMode(value: unknown): WorkMode {
   return "On-site";
 }
 
-async function getAuthenticatedContext() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
-
-  if (error || !user) {
-    return null;
+function isValidDocumentPath(path: string): boolean {
+  if (!path || path.length > 500) return false;
+  if (
+    path.includes("..") ||
+    path.includes("\\") ||
+    path.includes("?") ||
+    path.includes("#") ||
+    path.includes("%")
+  ) {
+    return false;
   }
-  return { supabase, user };
+  return DOCUMENT_PATH_RE.test(path);
 }
 
 export async function fetchCandidatesAction(): Promise<Candidate[]> {
-  const auth = await getAuthenticatedContext();
-  if (!auth) return [];
+  const adminUser = await requireAdminUser();
+  if (!adminUser) return [];
 
-  const { data, error } = await auth.supabase
+  const adminSupabase = createAdminClient();
+  const { data, error } = await adminSupabase
     .from("candidates")
     .select("*")
     .order("created_at", { ascending: false });
@@ -131,6 +158,7 @@ export async function fetchCandidatesAction(): Promise<Candidate[]> {
     phone: String(row.phone ?? ""),
     currentCityState: String(row.current_city_state ?? ""),
     nationality: String(row.nationality ?? ""),
+    highestQualification: String(row.highest_qualification ?? ""),
     totalExperience: String(row.total_experience ?? ""),
     currentJobTitle: String(row.current_job_title ?? ""),
     industry: String(row.industry ?? ""),
@@ -139,9 +167,7 @@ export async function fetchCandidatesAction(): Promise<Candidate[]> {
     availability: String(row.availability ?? ""),
     resumeFileName: row.resume_file_name ? String(row.resume_file_name) : null,
     resumeUrl: row.resume_url ? String(row.resume_url) : null,
-    resumeFileSize: row.resume_file_size
-      ? String(row.resume_file_size)
-      : undefined,
+    resumeFileSize: formatStoredFileSize(row.resume_file_size),
     consentConfirmed: Boolean(row.consent_confirmed),
     status: normalizeCandidateStatus(row.status),
     adminNotes: String(row.admin_notes ?? ""),
@@ -153,10 +179,11 @@ export async function fetchCandidatesAction(): Promise<Candidate[]> {
 export async function fetchRecruiterRequestsAction(): Promise<
   RecruiterRequest[]
 > {
-  const auth = await getAuthenticatedContext();
-  if (!auth) return [];
+  const adminUser = await requireAdminUser();
+  if (!adminUser) return [];
 
-  const { data, error } = await auth.supabase
+  const adminSupabase = createAdminClient();
+  const { data, error } = await adminSupabase
     .from("recruiter_requests")
     .select("*")
     .order("created_at", { ascending: false });
@@ -199,14 +226,55 @@ export async function fetchRecruiterRequestsAction(): Promise<
   }));
 }
 
+/**
+ * Generates a short-lived signed read URL (5 minutes) for a candidate resume
+ * or recruiter JD file stored in the private `documents` bucket.
+ */
+export async function getSignedDocumentUrlAction(
+  filePath: string
+): Promise<SignedDocumentUrlResult> {
+  const adminUser = await requireAdminUser();
+  if (!adminUser) {
+    return { success: false, error: "Unauthorized" };
+  }
+
+  const cleanedPath = String(filePath ?? "").trim();
+  if (!isValidDocumentPath(cleanedPath)) {
+    return { success: false, error: "Invalid document storage path." };
+  }
+
+  const adminSupabase = createAdminClient();
+  const { data, error } = await adminSupabase.storage
+    .from(DOCUMENTS_BUCKET)
+    .createSignedUrl(cleanedPath, SIGNED_URL_EXPIRY_SECONDS);
+
+  if (error || !data?.signedUrl) {
+    console.error(
+      "[getSignedDocumentUrlAction] Failed to sign document URL:",
+      error?.message ?? "No signedUrl returned"
+    );
+    return {
+      success: false,
+      error: "Unable to open document right now. Please try again.",
+    };
+  }
+
+  return { success: true, url: data.signedUrl };
+}
+
 export async function updateCandidateStatusAction(
   id: string,
   status: Candidate["status"]
 ): Promise<PortalMutationResult> {
-  const auth = await getAuthenticatedContext();
-  if (!auth) return { success: false, error: "Unauthorized" };
+  const adminUser = await requireAdminUser();
+  if (!adminUser) return { success: false, error: "Unauthorized" };
 
-  const { error } = await auth.supabase
+  if (!UUID_RE.test(id) || !VALID_CANDIDATE_STATUSES.has(status)) {
+    return { success: false, error: "Invalid candidate update request." };
+  }
+
+  const adminSupabase = createAdminClient();
+  const { error } = await adminSupabase
     .from("candidates")
     .update({ status })
     .eq("id", id);
@@ -224,12 +292,17 @@ export async function updateCandidateNotesAction(
   id: string,
   adminNotes: string
 ): Promise<PortalMutationResult> {
-  const auth = await getAuthenticatedContext();
-  if (!auth) return { success: false, error: "Unauthorized" };
+  const adminUser = await requireAdminUser();
+  if (!adminUser) return { success: false, error: "Unauthorized" };
 
-  const { error } = await auth.supabase
+  if (!UUID_RE.test(id)) {
+    return { success: false, error: "Invalid candidate identifier." };
+  }
+
+  const adminSupabase = createAdminClient();
+  const { error } = await adminSupabase
     .from("candidates")
-    .update({ admin_notes: adminNotes })
+    .update({ admin_notes: String(adminNotes ?? "").slice(0, 5000) })
     .eq("id", id);
 
   if (error) {
@@ -245,10 +318,15 @@ export async function updateRecruiterStatusAction(
   id: string,
   status: RecruiterRequest["status"]
 ): Promise<PortalMutationResult> {
-  const auth = await getAuthenticatedContext();
-  if (!auth) return { success: false, error: "Unauthorized" };
+  const adminUser = await requireAdminUser();
+  if (!adminUser) return { success: false, error: "Unauthorized" };
 
-  const { error } = await auth.supabase
+  if (!UUID_RE.test(id) || !VALID_RECRUITER_STATUSES.has(status)) {
+    return { success: false, error: "Invalid requisition update request." };
+  }
+
+  const adminSupabase = createAdminClient();
+  const { error } = await adminSupabase
     .from("recruiter_requests")
     .update({ status })
     .eq("id", id);
@@ -266,12 +344,17 @@ export async function updateRecruiterNotesAction(
   id: string,
   adminNotes: string
 ): Promise<PortalMutationResult> {
-  const auth = await getAuthenticatedContext();
-  if (!auth) return { success: false, error: "Unauthorized" };
+  const adminUser = await requireAdminUser();
+  if (!adminUser) return { success: false, error: "Unauthorized" };
 
-  const { error } = await auth.supabase
+  if (!UUID_RE.test(id)) {
+    return { success: false, error: "Invalid requisition identifier." };
+  }
+
+  const adminSupabase = createAdminClient();
+  const { error } = await adminSupabase
     .from("recruiter_requests")
-    .update({ admin_notes: adminNotes })
+    .update({ admin_notes: String(adminNotes ?? "").slice(0, 5000) })
     .eq("id", id);
 
   if (error) {

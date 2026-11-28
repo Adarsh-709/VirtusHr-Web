@@ -8,9 +8,11 @@ export type CandidateStatus =
 
 export type CandidateAvailability =
   | "Immediate"
-  | "15 Days"
-  | "30 Days"
-  | "60 Days";
+  | "15 Days Notice"
+  | "30 Days Notice"
+  | "60 Days Notice"
+  | "90 Days Notice"
+  | "Available After Graduation";
 
 export type RecruiterRequestStatus =
   | "New"
@@ -30,6 +32,7 @@ export interface Candidate {
   currentCityState: string;
   nationality: string;
   // Professional Details
+  highestQualification: string;
   totalExperience: string;
   currentJobTitle: string;
   industry: string;

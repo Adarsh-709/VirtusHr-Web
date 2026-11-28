@@ -5,18 +5,16 @@ import {
   AlertCircle,
   Check,
   CheckCircle2,
-  ExternalLink,
-  FileText,
   Save,
   X,
 } from "lucide-react";
+import SignedDocumentRow from "@/components/admin/SignedDocumentRow";
 import SlideOverOverlay from "@/components/admin/SlideOverOverlay";
 import { CandidateStatusBadge } from "@/components/admin/StatusBadge";
 import {
   CANDIDATE_STATUSES,
   formatAdminDate,
   getInitials,
-  getResumeFormatLabel,
 } from "@/components/admin/adminStyles";
 import type {
   Candidate,
@@ -246,6 +244,14 @@ export default function CandidateDetailDrawer({
                     {candidate.industry}
                   </dd>
                 </div>
+                <div className="sm:col-span-2">
+                  <dt className="text-[11.5px] text-[#8E95AA]">
+                    Highest Qualification
+                  </dt>
+                  <dd className="mt-[2px] text-[13px] font-medium text-[#161822]">
+                    {candidate.highestQualification || "Not specified"}
+                  </dd>
+                </div>
               </dl>
 
               <div className="mt-[14px]">
@@ -302,42 +308,15 @@ export default function CandidateDetailDrawer({
                 Resume &amp; Recruitment Consent
               </h3>
 
-              {candidate.resumeUrl ? (
-                <div className="rounded-xl border border-[#ECEEF4] bg-[#FAFBFD] p-[14px] flex flex-wrap items-center justify-between gap-[12px]">
-                  <div className="flex items-center gap-[10px] min-w-0">
-                    <div className="w-[36px] h-[36px] rounded-lg bg-[#F3F4FF] text-[#4B4AEF] flex items-center justify-center shrink-0">
-                      <FileText className="w-[16px] h-[16px]" />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-[13px] font-semibold text-[#161822] truncate">
-                        {candidate.resumeFileName ?? "Candidate Resume"}
-                      </p>
-                      <p className="text-[11.5px] text-[#8E95AA]">
-                        {candidate.resumeFileName
-                          ? getResumeFormatLabel(candidate.resumeFileName)
-                          : "CV"}
-                        {candidate.resumeFileSize
-                          ? ` · ${candidate.resumeFileSize}`
-                          : " · Supabase Storage"}
-                      </p>
-                    </div>
-                  </div>
-
-                  <a
-                    href={candidate.resumeUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-[6px] px-[12px] py-[7px] rounded-lg bg-[#6366F1]/90 hover:bg-[#4B4AEF] text-white text-[12px] font-medium transition-colors shrink-0"
-                  >
-                    <span>Open Resume</span>
-                    <ExternalLink className="w-[13px] h-[13px]" />
-                  </a>
-                </div>
-              ) : (
-                <div className="rounded-xl border border-dashed border-[#DCE0EB] bg-[#FAFBFD] px-[14px] py-[14px] text-[12.5px] text-[#8E95AA]">
-                  No resume file attached
-                </div>
-              )}
+              <SignedDocumentRow
+                filePath={candidate.resumeUrl}
+                fileName={candidate.resumeFileName}
+                fallbackTitle="Candidate Resume"
+                fallbackFormatLabel="CV"
+                fileSize={candidate.resumeFileSize}
+                buttonLabel="Open Resume"
+                emptyLabel="No resume file attached"
+              />
 
               {candidate.consentConfirmed && (
                 <p className="flex items-center gap-[6px] text-[12px] text-[#7C8299]">
