@@ -612,10 +612,25 @@ export default function ResourcesClient() {
                 <motion.span
                   key={label}
                   variants={cardItemVariant}
-                  className="inline-flex items-center gap-2 rounded-full bg-brand-surface border border-slate-200/80 pl-2.5 pr-4 py-2 text-[0.84375rem] font-medium text-brand-ink"
+                  className={`group inline-flex items-center gap-2.5 rounded-full bg-brand-surface border border-indigo-100/90 pl-2 pr-4 py-1.5 text-[0.84375rem] font-medium text-brand-ink shadow-sm transition-all duration-300 ${
+                    reducedMotion
+                      ? ""
+                      : "hover:-translate-y-0.5 hover:shadow-[0_8px_20px_-6px_rgba(75,74,239,0.28)]"
+                  }`}
                 >
-                  <span className="w-6 h-6 rounded-full bg-brand-primarySoft flex items-center justify-center shrink-0">
-                    <Icon className="w-3.5 h-3.5 text-brand-primary" strokeWidth={2} />
+                  <span className="relative inline-flex shrink-0">
+                    <span
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute -inset-1 rounded-full bg-brand-primary/35 blur-sm opacity-75 transition-all duration-300 group-hover:opacity-100 ${
+                        reducedMotion ? "" : "group-hover:scale-110"
+                      }`}
+                    />
+                    <span className="relative w-7 h-7 rounded-full bg-gradient-to-br from-[#8A89FF] via-[#5E5DF5] to-[#3B3AD9] ring-1 ring-white/40 shadow-[0_4px_14px_rgba(75,74,239,0.48),inset_0_1.5px_1px_rgba(255,255,255,0.6),inset_0_-2px_3px_rgba(28,25,110,0.45)] flex items-center justify-center">
+                      <Icon
+                        className="w-3.5 h-3.5 text-white drop-shadow-[0_1px_2px_rgba(20,18,90,0.45)]"
+                        strokeWidth={2.2}
+                      />
+                    </span>
                   </span>
                   <span>{label}</span>
                 </motion.span>
