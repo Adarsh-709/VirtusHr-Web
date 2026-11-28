@@ -36,14 +36,16 @@ export interface Candidate {
   keySkills: string[];
   // Job Preferences
   preferredIndustry: string;
-  availability: CandidateAvailability;
+  availability: string;
   // Resume & Consent
-  resumeFileName: string;
-  resumeFileSize: string;
+  resumeFileName?: string | null;
+  resumeUrl?: string | null;
+  resumeFileSize?: string;
   consentConfirmed: boolean;
   // Admin Workflow
   status: CandidateStatus;
   appliedDate: string;
+  createdAt?: string;
   adminNotes: string;
 }
 
@@ -64,19 +66,19 @@ export interface RecruiterRequest {
   mandatorySkills: string[];
   educationQualification: string;
   jobDescription: string;
-  jdFileName?: string;
+  jdFileName?: string | null;
+  jdFileUrl?: string | null;
   hiringTimeline: string;
   consentConfirmed: boolean;
   status: RecruiterRequestStatus;
   adminNotes?: string;
   submittedDate: string;
+  createdAt?: string;
 }
 
-export interface AdminMetric {
+export interface AdminStatItem {
   label: string;
   value: number;
-  change: string;
-  trend: "up" | "down" | "neutral";
 }
 
 export interface AdminActivityItem {
@@ -84,4 +86,10 @@ export interface AdminActivityItem {
   timeLabel: string;
   description: string;
   category: "candidate" | "requisition" | "placement";
+  createdAt: string;
+}
+
+export interface PortalMutationResult {
+  success: boolean;
+  error?: string;
 }
