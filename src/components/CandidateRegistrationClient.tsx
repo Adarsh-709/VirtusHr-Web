@@ -359,27 +359,6 @@ export default function CandidateRegistrationClient() {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const stepNoticeRef = useRef<HTMLDivElement>(null);
-  const pendingUploadRef = useRef<UploadedResume | null>(null);
-
-  useEffect(() => {
-    pendingUploadRef.current = uploadedResume;
-  }, [uploadedResume]);
-
-  useEffect(() => {
-    return () => {
-      const pending = pendingUploadRef.current;
-      if (!pending) return;
-      void removePendingResumeAction({
-        resumePath: pending.path,
-        resumeUploadSignature: pending.signature,
-      }).catch((err) => {
-        console.error(
-          "[CandidateRegistration] Failed to remove pending resume on unmount:",
-          err
-        );
-      });
-    };
-  }, []);
 
   useEffect(() => {
     const footerEl = footerRef.current;
@@ -412,9 +391,6 @@ export default function CandidateRegistrationClient() {
 
   const cleanupPendingResume = (pending: UploadedResume | null) => {
     if (!pending) return;
-    if (pendingUploadRef.current === pending) {
-      pendingUploadRef.current = null;
-    }
     void removePendingResumeAction({
       resumePath: pending.path,
       resumeUploadSignature: pending.signature,
@@ -516,7 +492,7 @@ export default function CandidateRegistrationClient() {
   };
 
   const validateAndAttachResume = (file: File | null) => {
-    if (!file) return;
+    if (isSubmitting || !file) return;
     const validation = isSupportedResumeFile(file);
     if (!validation.valid) {
       setErrors((prev) => ({
@@ -678,7 +654,6 @@ export default function CandidateRegistrationClient() {
             path: uploadRes.path,
             signature: uploadRes.signature,
           };
-          pendingUploadRef.current = nextUploaded;
           setUploadedResume(nextUploaded);
 
           resumeFileName = form.resumeFile.name;
@@ -723,14 +698,12 @@ export default function CandidateRegistrationClient() {
 
       if (!result.success) {
         if (result.resumeRemoved) {
-          pendingUploadRef.current = null;
           setUploadedResume(null);
         }
         setSubmitError(result.error);
         return;
       }
 
-      pendingUploadRef.current = null;
       setUploadedResume(null);
       setSubmitError(null);
       setSubmitted(true);
@@ -793,6 +766,7 @@ export default function CandidateRegistrationClient() {
   };
 
   const handleReset = () => {
+    if (isSubmitting) return;
     if (uploadedResume) {
       cleanupPendingResume(uploadedResume);
       setUploadedResume(null);
@@ -1729,6 +1703,7 @@ export default function CandidateRegistrationClient() {
                               ref={fileInputRef}
                               id="reg-resume"
                               type="file"
+                              disabled={isSubmitting}
                               accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                               onChange={(e) => {
                                 const selected = e.target.files?.[0] ?? null;
