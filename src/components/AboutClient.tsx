@@ -324,34 +324,6 @@ export default function AboutClient() {
               supporting organizations and professionals through structured, ethical,
               and business-aligned HR solutions.
             </motion.p>
-
-            <motion.div
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.55, delay: 0.18, ease: EASE_OUT_QUINT }}
-              className="mt-9 flex flex-col sm:flex-row items-center justify-center gap-4"
-            >
-              <button
-                type="button"
-                onClick={() => openEnquiry("HR Consulting")}
-                className={`group w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-full bg-[#1C1D24] hover:bg-brand-primary px-8 py-4 text-[0.90625rem] font-semibold text-white shadow-[0_14px_28px_-12px_rgba(22,24,34,0.45)] transition-all duration-200 ${
-                  reducedMotion ? "" : "hover:-translate-y-0.5"
-                }`}
-              >
-                <Users className="w-4 h-4" />
-                Talk to an HR Consultant
-              </button>
-              <button
-                type="button"
-                onClick={() => openResume("General Candidate Registration")}
-                className={`group w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-full bg-white/85 hover:bg-white px-8 py-4 text-[0.90625rem] font-semibold text-brand-ink border border-brand-ink/75 hover:border-brand-primary hover:text-brand-primary transition-all duration-200 ${
-                  reducedMotion ? "" : "hover:-translate-y-0.5"
-                }`}
-              >
-                <Briefcase className="w-4 h-4" />
-                Drop your resume
-              </button>
-            </motion.div>
           </div>
         </section>
 
