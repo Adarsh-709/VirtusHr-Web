@@ -19,7 +19,7 @@ interface NavbarProps {
   onOpenEnquiry: (defaultService?: string) => void;
 }
 
-type DropdownKey = "/hr-consulting" | "/hr-services";
+type DropdownKey = "/hr-consulting" | "/hr-services" | "/#jobs";
 
 interface DropdownItem {
   label: string;
@@ -28,6 +28,10 @@ interface DropdownItem {
 }
 
 const DROPDOWN_MENUS: Record<DropdownKey, DropdownItem[]> = {
+  "/#jobs": [
+    { label: "Work in India", href: "/work-in-india" },
+    { label: "Candidate Registration", href: "/candidate-registration" },
+  ],
   "/hr-consulting": [
     { label: "HR Consulting Overview", href: "/hr-consulting" },
     { label: "HR Strategy & Advisory", href: "/hr-strategy-advisory" },
@@ -53,6 +57,8 @@ const DROPDOWN_MENUS: Record<DropdownKey, DropdownItem[]> = {
   ],
 };
 
+const JOBS_ROUTES = new Set(["/work-in-india", "/candidate-registration"]);
+
 const CONSULTING_ROUTES = new Set([
   "/hr-consulting",
   "/hr-strategy-advisory",
@@ -77,7 +83,11 @@ const SERVICES_ROUTES = new Set([
 ]);
 
 function isDropdownKey(href: string): href is DropdownKey {
-  return href === "/hr-consulting" || href === "/hr-services";
+  return (
+    href === "/#jobs" ||
+    href === "/hr-consulting" ||
+    href === "/hr-services"
+  );
 }
 
 export default function Navbar({ onOpenEnquiry }: NavbarProps) {
@@ -88,11 +98,25 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
   const [mobileDropdown, setMobileDropdown] = useState<DropdownKey | null>(null);
   const dropdownRefs = useRef<Partial<Record<DropdownKey, HTMLDivElement | null>>>({});
   const buttonRefs = useRef<Partial<Record<DropdownKey, HTMLButtonElement | null>>>({});
+  const hoverCloseTimerRef = useRef<number | null>(null);
+  const hoverOpenedAtRef = useRef<number>(0);
   const pathname = usePathname();
   const reducedMotion = Boolean(useReducedMotion());
   const { scrollY } = useScroll();
 
+  const clearHoverCloseTimer = () => {
+    if (hoverCloseTimerRef.current !== null) {
+      window.clearTimeout(hoverCloseTimerRef.current);
+      hoverCloseTimerRef.current = null;
+    }
+  };
+
   useEffect(() => {
+    return () => clearHoverCloseTimer();
+  }, []);
+
+  useEffect(() => {
+    clearHoverCloseTimer();
     setOpenDropdown(null);
     setMobileOpen(false);
     setMobileDropdown(null);
@@ -141,6 +165,7 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
       const prev = scrollY.getPrevious() ?? 0;
       const delta = latest - prev;
       if (delta > 6) {
+        clearHoverCloseTimer();
         setHidden(true);
         setOpenDropdown(null);
       } else if (delta < -4) {
@@ -183,6 +208,7 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
           {NAV_LINKS.map((link, idx) => {
             const isActive =
               (link.href === "/about" && pathname === "/about") ||
+              (link.href === "/#jobs" && JOBS_ROUTES.has(pathname)) ||
               (link.href === "/hr-consulting" && CONSULTING_ROUTES.has(pathname)) ||
               (link.href === "/hr-services" && SERVICES_ROUTES.has(pathname)) ||
               (link.href === "/industries" && pathname === "/industries") ||
@@ -196,11 +222,76 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
               const items = DROPDOWN_MENUS[key];
               const menuWidth = key === "/hr-consulting" ? "w-72" : "w-60";
 
+              const focusMenuItemAt = (index: number) => {
+                requestAnimationFrame(() => {
+                  const menuItems = dropdownRefs.current[
+                    key
+                  ]?.querySelectorAll<HTMLElement>('[role="menuitem"]');
+                  if (!menuItems || menuItems.length === 0) return;
+                  const bounded =
+                    ((index % menuItems.length) + menuItems.length) %
+                    menuItems.length;
+                  menuItems[bounded]?.focus();
+                });
+              };
+
               return (
                 <div
                   key={link.href}
                   ref={(el) => {
                     dropdownRefs.current[key] = el;
+                  }}
+                  onMouseEnter={() => {
+                    clearHoverCloseTimer();
+                    if (openDropdown !== key) {
+                      hoverOpenedAtRef.current = Date.now();
+                    }
+                    setOpenDropdown(key);
+                  }}
+                  onMouseLeave={() => {
+                    clearHoverCloseTimer();
+                    hoverCloseTimerRef.current = window.setTimeout(() => {
+                      setOpenDropdown((prev) => (prev === key ? null : prev));
+                    }, 120);
+                  }}
+                  onBlur={(e) => {
+                    const nextFocus = e.relatedTarget as Node | null;
+                    if (
+                      nextFocus &&
+                      dropdownRefs.current[key]?.contains(nextFocus)
+                    ) {
+                      return;
+                    }
+                    setOpenDropdown((prev) => (prev === key ? null : prev));
+                  }}
+                  onKeyDown={(e) => {
+                    if (!isOpen) return;
+                    const menuItems = Array.from(
+                      dropdownRefs.current[key]?.querySelectorAll<HTMLElement>(
+                        '[role="menuitem"]'
+                      ) ?? []
+                    );
+                    if (menuItems.length === 0) return;
+                    const activeIdx = menuItems.indexOf(
+                      document.activeElement as HTMLElement
+                    );
+                    if (e.key === "ArrowDown") {
+                      e.preventDefault();
+                      focusMenuItemAt(activeIdx === -1 ? 0 : activeIdx + 1);
+                    } else if (e.key === "ArrowUp") {
+                      e.preventDefault();
+                      focusMenuItemAt(
+                        activeIdx === -1
+                          ? menuItems.length - 1
+                          : activeIdx - 1
+                      );
+                    } else if (e.key === "Home") {
+                      e.preventDefault();
+                      focusMenuItemAt(0);
+                    } else if (e.key === "End") {
+                      e.preventDefault();
+                      focusMenuItemAt(menuItems.length - 1);
+                    }
                   }}
                   className="relative"
                 >
@@ -211,9 +302,25 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
                     type="button"
                     aria-expanded={isOpen}
                     aria-haspopup="menu"
-                    onClick={() =>
-                      setOpenDropdown((prev) => (prev === key ? null : key))
-                    }
+                    onClick={(e) => {
+                      clearHoverCloseTimer();
+                      if (
+                        e.detail > 0 &&
+                        openDropdown === key &&
+                        Date.now() - hoverOpenedAtRef.current < 300
+                      ) {
+                        return;
+                      }
+                      setOpenDropdown((prev) => (prev === key ? null : key));
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "ArrowDown") {
+                        e.preventDefault();
+                        clearHoverCloseTimer();
+                        setOpenDropdown(key);
+                        focusMenuItemAt(0);
+                      }
+                    }}
                     className={`inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1 transition-colors duration-200 hover:text-brand-primary ${
                       isActive || isOpen
                         ? "text-brand-primary font-semibold bg-brand-primarySoft/60"
@@ -240,38 +347,40 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
                             ? { duration: 0 }
                             : { duration: 0.18, ease: EASE_OUT_QUINT }
                         }
-                        className={`absolute left-1/2 -translate-x-1/2 top-full mt-3 ${menuWidth} max-h-[calc(100vh-6rem)] overflow-y-auto rounded-2xl bg-white border border-slate-200/80 shadow-[0_18px_40px_-12px_rgba(22,24,34,0.16)] p-2 z-50`}
+                        className={`absolute left-1/2 -translate-x-1/2 top-full pt-3 ${menuWidth} z-50`}
                       >
-                        {items.map((item) =>
-                          item.href ? (
-                            <Link
-                              key={item.label}
-                              role="menuitem"
-                              href={item.href}
-                              onClick={() => setOpenDropdown(null)}
-                              className={`block rounded-xl px-3.5 py-2.5 text-[0.84375rem] transition-colors ${
-                                pathname === item.href
-                                  ? "bg-brand-primarySoft text-brand-primary font-semibold"
-                                  : "text-brand-ink font-medium hover:bg-brand-surface hover:text-brand-primary"
-                              }`}
-                            >
-                              {item.label}
-                            </Link>
-                          ) : (
-                            <button
-                              key={item.label}
-                              role="menuitem"
-                              type="button"
-                              onClick={() => {
-                                setOpenDropdown(null);
-                                onOpenEnquiry(item.service);
-                              }}
-                              className="w-full text-left block rounded-xl px-3.5 py-2.5 text-[0.84375rem] font-medium text-brand-inkMuted hover:bg-brand-surface hover:text-brand-primary transition-colors"
-                            >
-                              {item.label}
-                            </button>
-                          )
-                        )}
+                        <div className="max-h-[calc(100vh-6rem)] overflow-y-auto rounded-2xl bg-white border border-slate-200/80 shadow-[0_18px_40px_-12px_rgba(22,24,34,0.16)] p-2">
+                          {items.map((item) =>
+                            item.href ? (
+                              <Link
+                                key={item.label}
+                                role="menuitem"
+                                href={item.href}
+                                onClick={() => setOpenDropdown(null)}
+                                className={`block rounded-xl px-3.5 py-2.5 text-[0.84375rem] transition-colors ${
+                                  pathname === item.href
+                                    ? "bg-brand-primarySoft text-brand-primary font-semibold"
+                                    : "text-brand-ink font-medium hover:bg-brand-surface hover:text-brand-primary"
+                                }`}
+                              >
+                                {item.label}
+                              </Link>
+                            ) : (
+                              <button
+                                key={item.label}
+                                role="menuitem"
+                                type="button"
+                                onClick={() => {
+                                  setOpenDropdown(null);
+                                  onOpenEnquiry(item.service);
+                                }}
+                                className="w-full text-left block rounded-xl px-3.5 py-2.5 text-[0.84375rem] font-medium text-brand-inkMuted hover:bg-brand-surface hover:text-brand-primary transition-colors"
+                              >
+                                {item.label}
+                              </button>
+                            )
+                          )}
+                        </div>
                       </motion.div>
                     )}
                   </AnimatePresence>
@@ -326,7 +435,19 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
             className="xl:hidden absolute top-full inset-x-0 bg-white border-b border-slate-200 shadow-lg px-5 py-5 max-h-[calc(100dvh-4.5rem)] overflow-y-auto overscroll-contain"
           >
             <div className="flex flex-col gap-1">
-              {NAV_LINKS.map((link) => {
+              {NAV_LINKS.map((link, idx) => {
+                const isMobileActive =
+                  (link.href === "/about" && pathname === "/about") ||
+                  (link.href === "/#jobs" && JOBS_ROUTES.has(pathname)) ||
+                  (link.href === "/hr-consulting" &&
+                    CONSULTING_ROUTES.has(pathname)) ||
+                  (link.href === "/hr-services" &&
+                    SERVICES_ROUTES.has(pathname)) ||
+                  (link.href === "/industries" && pathname === "/industries") ||
+                  (link.href === "/resources" && pathname === "/resources") ||
+                  (link.href === "/contact" && pathname === "/contact") ||
+                  (idx === 0 && pathname === "/");
+
                 if (isDropdownKey(link.href)) {
                   const key = link.href;
                   const isExpanded = mobileDropdown === key;
@@ -340,7 +461,11 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
                         onClick={() =>
                           setMobileDropdown((prev) => (prev === key ? null : key))
                         }
-                        className="flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-700 hover:bg-brand-primarySoft hover:text-brand-primary transition-colors"
+                        className={`flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm transition-colors ${
+                          isMobileActive
+                            ? "bg-brand-primarySoft/70 text-brand-primary font-semibold"
+                            : "font-medium text-slate-700 hover:bg-brand-primarySoft hover:text-brand-primary"
+                        }`}
                       >
                         <span>{link.label}</span>
                         <ChevronDown
@@ -358,7 +483,11 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
                                 key={item.label}
                                 href={item.href}
                                 onClick={() => setMobileOpen(false)}
-                                className="rounded-lg px-3 py-2 text-[0.8125rem] font-semibold text-brand-primary hover:bg-brand-primarySoft transition-colors"
+                                className={`rounded-lg px-3 py-2 text-[0.8125rem] transition-colors ${
+                                  pathname === item.href
+                                    ? "bg-brand-primarySoft text-brand-primary font-semibold"
+                                    : "text-slate-700 font-medium hover:bg-brand-primarySoft hover:text-brand-primary"
+                                }`}
                               >
                                 {item.label}
                               </Link>
@@ -387,7 +516,11 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
                     key={link.href}
                     href={link.href}
                     onClick={() => setMobileOpen(false)}
-                    className="rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-700 hover:bg-brand-primarySoft hover:text-brand-primary transition-colors"
+                    className={`rounded-xl px-3.5 py-2.5 text-sm transition-colors ${
+                      isMobileActive
+                        ? "bg-brand-primarySoft/70 text-brand-primary font-semibold"
+                        : "font-medium text-slate-700 hover:bg-brand-primarySoft hover:text-brand-primary"
+                    }`}
                   >
                     {link.label}
                   </Link>

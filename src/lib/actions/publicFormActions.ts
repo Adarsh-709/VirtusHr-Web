@@ -98,8 +98,6 @@ function isValidResumePath(path: string | null | undefined): path is string {
   return ALLOWED_EXTENSIONS.has(getFileExtension(path));
 }
 
-const RESUME_SIGNATURE_TTL_MS = 30 * 60 * 1000;
-
 function getSigningSecret(): string {
   const secret = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
   if (!secret) {
@@ -110,36 +108,24 @@ function getSigningSecret(): string {
   return secret;
 }
 
-function computeResumePathMac(path: string, expiresAtMs: number): string {
+function signResumePath(path: string): string {
   return crypto
     .createHmac("sha256", getSigningSecret())
-    .update(`resume-upload:${path}:${expiresAtMs}`)
+    .update(`resume-upload:${path}`)
     .digest("hex");
 }
 
-function signResumePath(path: string): string {
-  const expiresAtMs = Date.now() + RESUME_SIGNATURE_TTL_MS;
-  const mac = computeResumePathMac(path, expiresAtMs);
-  return `${expiresAtMs}.${mac}`;
-}
-
 function verifyResumePathSignature(path: string, signature: string): boolean {
-  if (typeof path !== "string" || typeof signature !== "string") {
+  if (
+    typeof path !== "string" ||
+    typeof signature !== "string" ||
+    !/^[0-9a-f]{64}$/i.test(signature.trim())
+  ) {
     return false;
   }
 
-  const match = /^([1-9]\d{0,15})\.([0-9a-f]{64})$/i.exec(signature.trim());
-  if (!match) {
-    return false;
-  }
-
-  const expiresAtMs = Number(match[1]);
-  if (!Number.isSafeInteger(expiresAtMs) || expiresAtMs <= Date.now()) {
-    return false;
-  }
-
-  const expected = Buffer.from(computeResumePathMac(path, expiresAtMs), "hex");
-  const provided = Buffer.from(match[2], "hex");
+  const expected = Buffer.from(signResumePath(path), "hex");
+  const provided = Buffer.from(signature.trim(), "hex");
   if (expected.length !== provided.length) {
     return false;
   }
@@ -278,36 +264,9 @@ export async function createResumeUploadUrlAction(
   }
 }
 
-async function removeUncommittedResumeSafely(
-  adminSupabase: ReturnType<typeof createAdminClient>,
-  resumePath: string
-): Promise<boolean> {
-  const { data: committedCandidate, error: lookupError } = await adminSupabase
-    .from("candidates")
-    .select("id")
-    .eq("resume_url", resumePath)
-    .limit(1)
-    .maybeSingle<{ id: string }>();
-
-  if (lookupError) {
-    console.error(
-      "[removeUncommittedResumeSafely] Candidate resume lookup error:",
-      lookupError
-    );
-    return false;
-  }
-
-  if (committedCandidate) {
-    return false;
-  }
-
-  return removeStorageObjectSafely(adminSupabase, resumePath);
-}
-
 /**
  * Deletes an unsubmitted resume from the private `documents` bucket after
- * validating path shape, non-expired timing-safe HMAC signature, and verifying
- * no committed candidate row references the object.
+ * validating path shape and timing-safe HMAC signature.
  */
 export async function removePendingResumeAction(
   input: RemovePendingResumeInput
@@ -333,10 +292,7 @@ export async function removePendingResumeAction(
     }
 
     const adminSupabase = createAdminClient();
-    const removed = await removeUncommittedResumeSafely(
-      adminSupabase,
-      resumePath
-    );
+    const removed = await removeStorageObjectSafely(adminSupabase, resumePath);
     return { success: removed };
   } catch (err) {
     console.error("[removePendingResumeAction] Unexpected error:", err);
@@ -346,6 +302,8 @@ export async function removePendingResumeAction(
 
 interface ExistingCandidateRow {
   id: string;
+  resume_url: string | null;
+  resume_file_name: string | null;
 }
 
 async function findCandidateByNormalizedEmail(
@@ -354,7 +312,7 @@ async function findCandidateByNormalizedEmail(
 ): Promise<{ data: ExistingCandidateRow | null; error: unknown }> {
   const { data, error } = await adminSupabase
     .from("candidates")
-    .select("id")
+    .select("id, resume_url, resume_file_name")
     .eq("email", normalizedEmail)
     .limit(1)
     .maybeSingle<ExistingCandidateRow>();
@@ -364,8 +322,8 @@ async function findCandidateByNormalizedEmail(
 
 /**
  * Validates candidate registration inputs, enforces honeypot + per-IP rate limits,
- * verifies any uploaded resume object in private storage, and inserts a new
- * candidate profile while rejecting duplicate lowercase emails.
+ * verifies any uploaded resume object in private storage, and upserts the candidate
+ * profile keyed on normalized lowercase email.
  */
 export async function submitCandidateRegistrationAction(
   payload: CandidateRegistrationPayload
@@ -496,7 +454,7 @@ export async function submitCandidateRegistrationAction(
         storedSize > MAX_RESUME_BYTES ||
         !ALLOWED_MIME_TYPES.has(storedMime)
       ) {
-        await removeUncommittedResumeSafely(adminSupabase, rawResumePath);
+        await removeStorageObjectSafely(adminSupabase, rawResumePath);
         return {
           success: false,
           error:
@@ -521,7 +479,7 @@ export async function submitCandidateRegistrationAction(
         lookupError
       );
       const resumeRemoved = verifiedResumePath
-        ? await removeUncommittedResumeSafely(adminSupabase, verifiedResumePath)
+        ? await removeStorageObjectSafely(adminSupabase, verifiedResumePath)
         : false;
       return {
         success: false,
@@ -530,16 +488,18 @@ export async function submitCandidateRegistrationAction(
       };
     }
 
-    if (existingCandidate) {
-      const resumeRemoved = verifiedResumePath
-        ? await removeUncommittedResumeSafely(adminSupabase, verifiedResumePath)
-        : false;
-      return {
-        success: false,
-        error: "A candidate profile with this email is already registered.",
-        ...(resumeRemoved ? { resumeRemoved: true } : {}),
-      };
-    }
+    const preservedResumePath =
+      existingCandidate?.resume_url &&
+      isValidResumePath(existingCandidate.resume_url)
+        ? existingCandidate.resume_url
+        : null;
+
+    const nextResumePath = verifiedResumePath ?? preservedResumePath;
+    const nextResumeFileName = verifiedResumePath
+      ? verifiedResumeFileName
+      : preservedResumePath
+        ? existingCandidate?.resume_file_name ?? null
+        : null;
 
     const record = {
       full_name: fullName,
@@ -554,38 +514,97 @@ export async function submitCandidateRegistrationAction(
       key_skills: keySkills,
       preferred_industry: preferredIndustry,
       availability,
-      resume_file_name: verifiedResumePath ? verifiedResumeFileName : null,
-      resume_url: verifiedResumePath,
+      resume_file_name: nextResumeFileName,
+      resume_url: nextResumePath,
       consent_confirmed: true,
       updated_at: new Date().toISOString(),
     };
 
-    const { error: writeError } = await adminSupabase
-      .from("candidates")
-      .insert(record);
+    let writeError: { code?: string; message?: string } | null = null;
+    let previousSupersededResume: string | null = null;
 
-    if (writeError) {
-      const resumeRemoved = verifiedResumePath
-        ? await removeUncommittedResumeSafely(adminSupabase, verifiedResumePath)
-        : false;
-
-      if (writeError.code === "23505") {
-        return {
-          success: false,
-          error: "A candidate profile with this email is already registered.",
-          ...(resumeRemoved ? { resumeRemoved: true } : {}),
-        };
+    if (existingCandidate) {
+      if (
+        verifiedResumePath &&
+        existingCandidate.resume_url &&
+        existingCandidate.resume_url !== verifiedResumePath &&
+        isValidResumePath(existingCandidate.resume_url)
+      ) {
+        previousSupersededResume = existingCandidate.resume_url;
       }
 
+      const { error } = await adminSupabase
+        .from("candidates")
+        .update(record)
+        .eq("id", existingCandidate.id);
+      writeError = error;
+    } else {
+      const { error } = await adminSupabase.from("candidates").insert(record);
+
+      if (error?.code === "23505") {
+        // Concurrent submission created the same lower(email) row first; retry as update.
+        const { data: racedCandidate, error: raceLookupError } =
+          await findCandidateByNormalizedEmail(adminSupabase, normalizedEmail);
+
+        if (raceLookupError || !racedCandidate) {
+          writeError = error;
+        } else {
+          if (
+            verifiedResumePath &&
+            racedCandidate.resume_url &&
+            racedCandidate.resume_url !== verifiedResumePath &&
+            isValidResumePath(racedCandidate.resume_url)
+          ) {
+            previousSupersededResume = racedCandidate.resume_url;
+          }
+
+          const racedPreservedPath =
+            racedCandidate.resume_url &&
+            isValidResumePath(racedCandidate.resume_url)
+              ? racedCandidate.resume_url
+              : null;
+
+          const { error: retryUpdateError } = await adminSupabase
+            .from("candidates")
+            .update({
+              ...record,
+              resume_url: verifiedResumePath ?? racedPreservedPath,
+              resume_file_name: verifiedResumePath
+                ? verifiedResumeFileName
+                : racedPreservedPath
+                  ? racedCandidate.resume_file_name ?? null
+                  : null,
+            })
+            .eq("id", racedCandidate.id);
+          writeError = retryUpdateError;
+        }
+      } else {
+        writeError = error;
+      }
+    }
+
+    if (writeError) {
       console.error(
         "[submitCandidateRegistrationAction] Supabase write error:",
         writeError
       );
+      const shouldRemoveUploaded =
+        Boolean(verifiedResumePath) &&
+        verifiedResumePath !== existingCandidate?.resume_url;
+      const resumeRemoved =
+        shouldRemoveUploaded && verifiedResumePath
+          ? await removeStorageObjectSafely(adminSupabase, verifiedResumePath)
+          : false;
+
       return {
         success: false,
         error: "Unable to submit registration right now. Please try again.",
         ...(resumeRemoved ? { resumeRemoved: true } : {}),
       };
+    }
+
+    if (previousSupersededResume) {
+      await removeStorageObjectSafely(adminSupabase, previousSupersededResume);
     }
 
     revalidatePath("/admin", "layout");
