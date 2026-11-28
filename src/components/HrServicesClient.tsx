@@ -385,14 +385,24 @@ export default function HrServicesClient() {
                   </div>
 
                   <div className="mt-6 pt-4 border-t border-slate-100">
-                    <button
-                      type="button"
-                      onClick={() => openEnquiry(service)}
-                      className="inline-flex items-center gap-1.5 text-[0.84375rem] font-semibold text-brand-ink group-hover:text-brand-primary transition-colors after:absolute after:inset-0"
-                    >
-                      <span>Learn More</span>
-                      <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
-                    </button>
+                    {title === "Recruitment and Staffing" ? (
+                      <Link
+                        href="/recruitment-staffing"
+                        className="inline-flex items-center gap-1.5 text-[0.84375rem] font-semibold text-brand-ink group-hover:text-brand-primary transition-colors after:absolute after:inset-0"
+                      >
+                        <span>Learn More</span>
+                        <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+                      </Link>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => openEnquiry(service)}
+                        className="inline-flex items-center gap-1.5 text-[0.84375rem] font-semibold text-brand-ink group-hover:text-brand-primary transition-colors after:absolute after:inset-0"
+                      >
+                        <span>Learn More</span>
+                        <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+                      </button>
+                    )}
                   </div>
                 </motion.article>
               ))}

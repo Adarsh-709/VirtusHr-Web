@@ -21,7 +21,7 @@ interface NavbarProps {
 
 const HR_SERVICES_MENU = [
   { label: "HR Services Overview", href: "/hr-services" as const },
-  { label: "Recruitment & Staffing", service: "Recruitment & Staffing" },
+  { label: "Recruitment & Staffing", href: "/recruitment-staffing" as const },
   { label: "Hire from India", service: "Hire from India" },
   { label: "RPO Services", service: "RPO Services" },
   { label: "Employer Enquiry", service: "Recruitment & Staffing" },
@@ -126,9 +126,11 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
         >
           {NAV_LINKS.map((link, idx) => {
             const isServices = link.href === "/hr-services";
+            const isServicesRoute =
+              pathname === "/hr-services" || pathname === "/recruitment-staffing";
             const isActive =
               (link.href === "/about" && pathname === "/about") ||
-              (isServices && pathname === "/hr-services") ||
+              (isServices && isServicesRoute) ||
               (link.href === "/industries" && pathname === "/industries") ||
               (link.href === "/resources" && pathname === "/resources") ||
               (link.href === "/contact" && pathname === "/contact") ||
@@ -178,7 +180,7 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
                               href={item.href}
                               onClick={() => setServicesOpen(false)}
                               className={`block rounded-xl px-3.5 py-2.5 text-[0.84375rem] transition-colors ${
-                                pathname === "/hr-services"
+                                pathname === item.href
                                   ? "bg-brand-primarySoft text-brand-primary font-semibold"
                                   : "text-brand-ink font-medium hover:bg-brand-surface hover:text-brand-primary"
                               }`}
