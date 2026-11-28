@@ -385,32 +385,20 @@ export default function HrServicesClient() {
                   </div>
 
                   <div className="mt-6 pt-4 border-t border-slate-100">
-                    {title === "Recruitment and Staffing" ||
-                    title === "Hire from India" ||
-                    title === "RPO Services" ? (
-                      <Link
-                        href={
-                          title === "Recruitment and Staffing"
-                            ? "/recruitment-staffing"
-                            : title === "Hire from India"
-                            ? "/hire-from-india"
-                            : "/rpo-services"
-                        }
-                        className="inline-flex items-center gap-1.5 text-[0.84375rem] font-semibold text-brand-ink group-hover:text-brand-primary transition-colors after:absolute after:inset-0"
-                      >
-                        <span>Learn More</span>
-                        <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
-                      </Link>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => openEnquiry(service)}
-                        className="inline-flex items-center gap-1.5 text-[0.84375rem] font-semibold text-brand-ink group-hover:text-brand-primary transition-colors after:absolute after:inset-0"
-                      >
-                        <span>Learn More</span>
-                        <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
-                      </button>
-                    )}
+                    <Link
+                      href={
+                        ({
+                          "Recruitment and Staffing": "/recruitment-staffing",
+                          "Hire from India": "/hire-from-india",
+                          "Payroll and Compliance": "/payroll-and-compliance",
+                          "RPO Services": "/rpo-services",
+                        } as Record<string, string>)[title] ?? "/hr-services"
+                      }
+                      className="inline-flex items-center gap-1.5 text-[0.84375rem] font-semibold text-brand-ink group-hover:text-brand-primary transition-colors after:absolute after:inset-0"
+                    >
+                      <span>Learn More</span>
+                      <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+                    </Link>
                   </div>
                 </motion.article>
               ))}

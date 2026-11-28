@@ -41,12 +41,13 @@ const DROPDOWN_MENUS: Record<DropdownKey, DropdownItem[]> = {
     { label: "Total Rewards Design", href: "/total-rewards-design" },
     { label: "ESOP Design & Advisory", href: "/esop-design-advisory" },
     { label: "HR Technology & Automation Advisory", href: "/hr-technology-automation-advisory" },
-    { label: "Payroll & Compliance Outsourcing", href: "/hr-consulting#payroll-compliance" },
+    { label: "Payroll & Compliance Outsourcing", href: "/payroll-and-compliance" },
   ],
   "/hr-services": [
     { label: "HR Services Overview", href: "/hr-services" },
     { label: "Recruitment & Staffing", href: "/recruitment-staffing" },
     { label: "Hire from India", href: "/hire-from-india" },
+    { label: "Payroll & Compliance", href: "/payroll-and-compliance" },
     { label: "RPO Services", href: "/rpo-services" },
     { label: "Employer Enquiry", service: "Recruitment & Staffing" },
   ],
@@ -71,6 +72,7 @@ const SERVICES_ROUTES = new Set([
   "/hr-services",
   "/recruitment-staffing",
   "/hire-from-india",
+  "/payroll-and-compliance",
   "/rpo-services",
 ]);
 
