@@ -34,6 +34,7 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
   const [servicesOpen, setServicesOpen] = useState(false);
   const [mobileServicesOpen, setMobileServicesOpen] = useState(false);
   const servicesMenuRef = useRef<HTMLDivElement>(null);
+  const servicesButtonRef = useRef<HTMLButtonElement>(null);
   const pathname = usePathname();
   const reducedMotion = Boolean(useReducedMotion());
   const { scrollY } = useScroll();
@@ -57,7 +58,10 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setServicesOpen(false);
+      if (e.key === "Escape") {
+        setServicesOpen(false);
+        servicesButtonRef.current?.focus();
+      }
     };
 
     document.addEventListener("pointerdown", handlePointerDown);
@@ -143,6 +147,7 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
               return (
                 <div key={link.href} ref={servicesMenuRef} className="relative">
                   <button
+                    ref={servicesButtonRef}
                     type="button"
                     aria-expanded={servicesOpen}
                     aria-haspopup="menu"
@@ -256,7 +261,7 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.22, ease: EASE_OUT_QUINT }}
-            className="lg:hidden absolute top-full inset-x-0 bg-white border-b border-slate-200 shadow-lg px-5 py-5"
+            className="lg:hidden absolute top-full inset-x-0 bg-white border-b border-slate-200 shadow-lg px-5 py-5 max-h-[calc(100dvh-4.5rem)] overflow-y-auto overscroll-contain"
           >
             <div className="flex flex-col gap-1">
               {NAV_LINKS.map((link) => {
