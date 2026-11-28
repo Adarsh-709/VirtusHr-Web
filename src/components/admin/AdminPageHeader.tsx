@@ -1,15 +1,41 @@
-import { Fragment } from "react";
-import { MOCK_METRICS } from "@/data/mockAdminData";
+"use client";
+
+import { Fragment, useMemo } from "react";
+import { useAdminData } from "@/components/admin/AdminContext";
+import type { AdminStatItem } from "@/types/admin";
 
 interface AdminPageHeaderProps {
   title: string;
   sectionLabel: string;
+  stats?: AdminStatItem[];
 }
 
 export default function AdminPageHeader({
   title,
   sectionLabel,
+  stats,
 }: AdminPageHeaderProps) {
+  const { candidates, recruiters } = useAdminData();
+
+  const resolvedStats = useMemo<AdminStatItem[]>(() => {
+    if (stats) return stats;
+    return [
+      { label: "Total Candidates", value: candidates.length },
+      {
+        label: "New Applications",
+        value: candidates.filter((c) => c.status === "New").length,
+      },
+      {
+        label: "Active Requisitions",
+        value: recruiters.filter((r) => r.status !== "Closed").length,
+      },
+      {
+        label: "Placed Candidates",
+        value: candidates.filter((c) => c.status === "Placed").length,
+      },
+    ];
+  }, [stats, candidates, recruiters]);
+
   return (
     <header>
       <div className="pb-[18px] border-b border-[#ECEEF4]">
@@ -33,7 +59,7 @@ export default function AdminPageHeader({
         aria-label="Key recruitment figures"
         className="flex flex-wrap items-center gap-x-[22px] sm:gap-x-0 gap-y-[10px] py-[18px] border-b border-[#ECEEF4]"
       >
-        {MOCK_METRICS.map((metric, index) => (
+        {resolvedStats.map((metric, index) => (
           <Fragment key={metric.label}>
             {index > 0 && (
               <span

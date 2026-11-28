@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react";
 import {
+  AlertCircle,
   Check,
   CheckCircle2,
-  Download,
   ExternalLink,
   FileText,
   Save,
@@ -19,13 +19,23 @@ import {
   getInitials,
   getResumeFormatLabel,
 } from "@/components/admin/adminStyles";
-import type { RecruiterRequest, RecruiterRequestStatus } from "@/types/admin";
+import type {
+  PortalMutationResult,
+  RecruiterRequest,
+  RecruiterRequestStatus,
+} from "@/types/admin";
 
 interface RequisitionDetailDrawerProps {
   requisition: RecruiterRequest | null;
   onClose: () => void;
-  onUpdateStatus: (id: string, status: RecruiterRequestStatus) => void;
-  onSaveNotes: (id: string, adminNotes: string) => void;
+  onUpdateStatus: (
+    id: string,
+    status: RecruiterRequestStatus
+  ) => Promise<PortalMutationResult>;
+  onSaveNotes: (
+    id: string,
+    adminNotes: string
+  ) => Promise<PortalMutationResult>;
 }
 
 export default function RequisitionDetailDrawer({
@@ -35,21 +45,52 @@ export default function RequisitionDetailDrawer({
   onSaveNotes,
 }: RequisitionDetailDrawerProps) {
   const [draftNotes, setDraftNotes] = useState("");
-  const [savedNotice, setSavedNotice] = useState(false);
-  const [downloadedId, setDownloadedId] = useState<string | null>(null);
+  const [savingStatus, setSavingStatus] = useState(false);
+  const [statusSaved, setStatusSaved] = useState(false);
+  const [savingNotes, setSavingNotes] = useState(false);
+  const [notesSaved, setNotesSaved] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
     setDraftNotes(requisition?.adminNotes ?? "");
-    setSavedNotice(false);
-    setDownloadedId(null);
+    setSavingStatus(false);
+    setStatusSaved(false);
+    setSavingNotes(false);
+    setNotesSaved(false);
+    setActionError(null);
   }, [requisition?.id, requisition?.adminNotes]);
 
-  const handleSaveNotes = (e: React.FormEvent) => {
+  const handleStatusChange = async (nextStatus: RecruiterRequestStatus) => {
+    if (!requisition || savingStatus) return;
+    setActionError(null);
+    setStatusSaved(false);
+    setSavingStatus(true);
+    const result = await onUpdateStatus(requisition.id, nextStatus);
+    setSavingStatus(false);
+
+    if (result.success) {
+      setStatusSaved(true);
+      window.setTimeout(() => setStatusSaved(false), 2000);
+    } else {
+      setActionError(result.error ?? "Failed to update requisition status.");
+    }
+  };
+
+  const handleSaveNotes = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!requisition) return;
-    onSaveNotes(requisition.id, draftNotes.trim());
-    setSavedNotice(true);
-    window.setTimeout(() => setSavedNotice(false), 2200);
+    if (!requisition || savingNotes) return;
+    setActionError(null);
+    setNotesSaved(false);
+    setSavingNotes(true);
+    const result = await onSaveNotes(requisition.id, draftNotes.trim());
+    setSavingNotes(false);
+
+    if (result.success) {
+      setNotesSaved(true);
+      window.setTimeout(() => setNotesSaved(false), 2200);
+    } else {
+      setActionError(result.error ?? "Failed to save requisition notes.");
+    }
   };
 
   return (
@@ -93,14 +134,14 @@ export default function RequisitionDetailDrawer({
                   </span>
                   <select
                     value={requisition.status}
+                    disabled={savingStatus}
                     onChange={(e) =>
-                      onUpdateStatus(
-                        requisition.id,
+                      void handleStatusChange(
                         e.target.value as RecruiterRequestStatus
                       )
                     }
                     aria-label={`Update status for ${requisition.jobTitle}`}
-                    className="rounded-lg border border-[#E5E8F0] bg-[#FAFBFD] px-[10px] py-[4px] text-[12px] font-medium text-[#161822] focus:outline-none focus:border-[#4B4AEF]"
+                    className="rounded-lg border border-[#E5E8F0] bg-[#FAFBFD] px-[10px] py-[4px] text-[12px] font-medium text-[#161822] disabled:opacity-60 focus:outline-none focus:border-[#4B4AEF]"
                   >
                     {RECRUITER_STATUSES.map((status) => (
                       <option key={status} value={status}>
@@ -108,6 +149,17 @@ export default function RequisitionDetailDrawer({
                       </option>
                     ))}
                   </select>
+                  {savingStatus && (
+                    <span className="text-[11.5px] text-[#8E95AA]">
+                      Saving...
+                    </span>
+                  )}
+                  {statusSaved && (
+                    <span className="inline-flex items-center gap-[4px] text-[11.5px] font-medium text-[#1F7A4D]">
+                      <Check className="w-[12px] h-[12px]" />
+                      Saved
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
@@ -124,6 +176,16 @@ export default function RequisitionDetailDrawer({
 
           {/* Scrollable Body */}
           <div className="flex-1 overflow-y-auto subtle-scroll p-[24px] space-y-[22px] bg-white">
+            {actionError && (
+              <div
+                role="alert"
+                className="flex items-center gap-[8px] rounded-xl bg-red-50 border border-red-200/80 px-[14px] py-[10px] text-[12.5px] text-red-700"
+              >
+                <AlertCircle className="w-[15px] h-[15px] shrink-0" />
+                <span>{actionError}</span>
+              </div>
+            )}
+
             {/* 2. Contact & Company */}
             <section className="pb-[20px] border-b border-[#ECEEF4]">
               <h3 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#9AA0B5] mb-[12px]">
@@ -218,7 +280,7 @@ export default function RequisitionDetailDrawer({
                     Target Budget / CTC
                   </dt>
                   <dd className="mt-[2px] text-[13px] font-medium text-[#161822]">
-                    {requisition.budgetRange ?? "Undisclosed"}
+                    {requisition.budgetRange || "Undisclosed"}
                   </dd>
                 </div>
                 <div className="sm:col-span-2">
@@ -237,16 +299,20 @@ export default function RequisitionDetailDrawer({
               <h3 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#9AA0B5] mb-[10px]">
                 Mandatory Skills &amp; Criteria
               </h3>
-              <div className="flex flex-wrap gap-[6px]">
-                {requisition.mandatorySkills.map((skill) => (
-                  <span
-                    key={skill}
-                    className="inline-flex items-center px-[10px] py-[4px] rounded-md bg-[#F5F6FA] text-[#52586D] text-[12px] font-medium"
-                  >
-                    {skill}
-                  </span>
-                ))}
-              </div>
+              {requisition.mandatorySkills.length === 0 ? (
+                <p className="text-[12.5px] text-[#9AA0B5]">None specified</p>
+              ) : (
+                <div className="flex flex-wrap gap-[6px]">
+                  {requisition.mandatorySkills.map((skill) => (
+                    <span
+                      key={skill}
+                      className="inline-flex items-center px-[10px] py-[4px] rounded-md bg-[#F5F6FA] text-[#52586D] text-[12px] font-medium"
+                    >
+                      {skill}
+                    </span>
+                  ))}
+                </div>
+              )}
             </section>
 
             {/* 5. Job Description & JD Attachment */}
@@ -260,7 +326,7 @@ export default function RequisitionDetailDrawer({
                 </p>
               </div>
 
-              {requisition.jdFileName ? (
+              {requisition.jdFileUrl ? (
                 <div className="rounded-xl border border-[#ECEEF4] bg-[#FAFBFD] p-[14px] flex flex-wrap items-center justify-between gap-[12px]">
                   <div className="flex items-center gap-[10px] min-w-0">
                     <div className="w-[36px] h-[36px] rounded-lg bg-[#F3F4FF] text-[#4B4AEF] flex items-center justify-center shrink-0">
@@ -268,37 +334,31 @@ export default function RequisitionDetailDrawer({
                     </div>
                     <div className="min-w-0">
                       <p className="text-[13px] font-semibold text-[#161822] truncate">
-                        {requisition.jdFileName}
+                        {requisition.jdFileName ?? "Job Description"}
                       </p>
                       <p className="text-[11.5px] text-[#8E95AA]">
-                        {getResumeFormatLabel(requisition.jdFileName)} &middot;
-                        Client JD Attachment
+                        {requisition.jdFileName
+                          ? getResumeFormatLabel(requisition.jdFileName)
+                          : "JD"}{" "}
+                        &middot; Supabase Storage
                       </p>
                     </div>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => setDownloadedId(requisition.id)}
+                  <a
+                    href={requisition.jdFileUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
                     className="inline-flex items-center gap-[6px] px-[12px] py-[7px] rounded-lg bg-[#6366F1]/90 hover:bg-[#4B4AEF] text-white text-[12px] font-medium transition-colors shrink-0"
                   >
-                    {downloadedId === requisition.id ? (
-                      <>
-                        <Check className="w-[13px] h-[13px]" />
-                        JD Ready
-                      </>
-                    ) : (
-                      <>
-                        <Download className="w-[13px] h-[13px]" />
-                        Download JD
-                      </>
-                    )}
-                  </button>
+                    <span>Open JD</span>
+                    <ExternalLink className="w-[13px] h-[13px]" />
+                  </a>
                 </div>
               ) : (
-                <p className="text-[12px] text-[#9AA0B5]">
-                  No separate JD file uploaded with this brief.
-                </p>
+                <div className="rounded-xl border border-dashed border-[#DCE0EB] bg-[#FAFBFD] px-[14px] py-[14px] text-[12.5px] text-[#8E95AA]">
+                  No JD file attached
+                </div>
               )}
             </section>
 
@@ -335,7 +395,10 @@ export default function RequisitionDetailDrawer({
                 >
                   Admin Notes
                 </label>
-                {savedNotice && (
+                {savingNotes && (
+                  <span className="text-[12px] text-[#8E95AA]">Saving...</span>
+                )}
+                {notesSaved && (
                   <span className="inline-flex items-center gap-[4px] text-[12px] font-medium text-[#1F7A4D]">
                     <Check className="w-[13px] h-[13px]" />
                     Saved
@@ -348,7 +411,7 @@ export default function RequisitionDetailDrawer({
                 value={draftNotes}
                 onChange={(e) => {
                   setDraftNotes(e.target.value);
-                  if (savedNotice) setSavedNotice(false);
+                  if (notesSaved) setNotesSaved(false);
                 }}
                 placeholder="Track client follow-ups, shortlisted candidate batches, or interview dates..."
                 className="w-full rounded-xl border border-[#E5E8F0] bg-[#FAFBFD] p-[12px] text-[13px] leading-relaxed text-[#161822] placeholder:text-[#9AA0B5] focus:outline-none focus:bg-white focus:border-[#4B4AEF] resize-none"
@@ -356,10 +419,11 @@ export default function RequisitionDetailDrawer({
               <div className="flex justify-end">
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-[6px] px-[14px] py-[7px] rounded-lg bg-[#F3F4FF] hover:bg-[#4B4AEF] text-[#4B4AEF] hover:text-white text-[12.5px] font-semibold transition-colors"
+                  disabled={savingNotes}
+                  className="inline-flex items-center gap-[6px] px-[14px] py-[7px] rounded-lg bg-[#F3F4FF] hover:bg-[#4B4AEF] disabled:opacity-60 text-[#4B4AEF] hover:text-white text-[12.5px] font-semibold transition-colors"
                 >
                   <Save className="w-[13px] h-[13px]" />
-                  Save Notes
+                  {savingNotes ? "Saving..." : "Save Notes"}
                 </button>
               </div>
             </form>

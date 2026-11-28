@@ -110,18 +110,22 @@ const MONTHS_SHORT = [
   "Dec",
 ] as const;
 
-/** Deterministic date formatter avoiding SSR/client locale mismatches. */
-export function formatAdminDate(isoDate: string): string {
-  const [yearStr, monthStr, dayStr] = isoDate.split("-");
-  const monthIdx = Number(monthStr) - 1;
-  const dayNum = Number(dayStr);
-  const monthLabel = MONTHS_SHORT[monthIdx];
-  if (!yearStr || !monthLabel || Number.isNaN(dayNum)) return isoDate;
-  return `${dayNum} ${monthLabel} ${yearStr}`;
+/** Safe deterministic date display supporting both pre-formatted strings and ISO timestamps. */
+export function formatAdminDate(dateStr: string): string {
+  if (!dateStr || dateStr === "—") return "—";
+  if (/^\d{1,2}\s[A-Za-z]{3}\s\d{4}$/.test(dateStr)) {
+    return dateStr;
+  }
+  const parsed = new Date(dateStr);
+  if (Number.isNaN(parsed.getTime())) return dateStr;
+  const day = parsed.getUTCDate();
+  const month = MONTHS_SHORT[parsed.getUTCMonth()];
+  const year = parsed.getUTCFullYear();
+  return `${day} ${month} ${year}`;
 }
 
 export function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/);
+  const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return "?";
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
@@ -130,7 +134,7 @@ export function getInitials(name: string): string {
 export function getResumeFormatLabel(fileName: string): string {
   const ext = fileName.split(".").pop()?.toUpperCase();
   if (ext === "DOCX" || ext === "DOC" || ext === "PDF") return ext;
-  return "PDF";
+  return "FILE";
 }
 
 export function formatOpeningsLabel(openingsCount: string): string {

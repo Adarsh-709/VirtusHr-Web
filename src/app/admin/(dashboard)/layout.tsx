@@ -2,7 +2,12 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AdminProvider } from "@/components/admin/AdminContext";
 import AdminShell from "@/components/admin/AdminShell";
+import {
+  fetchCandidatesAction,
+  fetchRecruiterRequestsAction,
+} from "@/lib/actions/portalActions";
 import { createClient } from "@/lib/supabase/server";
+import type { AdminActivityItem } from "@/types/admin";
 
 export const dynamic = "force-dynamic";
 
@@ -30,9 +35,48 @@ export default async function AdminLayout({
     redirect("/admin/login");
   }
 
+  const [candidates, requisitions] = await Promise.all([
+    fetchCandidatesAction(),
+    fetchRecruiterRequestsAction(),
+  ]);
+
+  const combinedActivity: AdminActivityItem[] = [
+    ...candidates.map((cand) => ({
+      id: `cand-${cand.id}`,
+      timeLabel: cand.appliedDate,
+      description: `${cand.fullName} registered for ${
+        cand.currentJobTitle || cand.industry
+      }`,
+      category:
+        cand.status === "Placed"
+          ? ("placement" as const)
+          : ("candidate" as const),
+      createdAt: cand.createdAt ?? cand.appliedDate,
+    })),
+    ...requisitions.map((req) => ({
+      id: `req-${req.id}`,
+      timeLabel: req.submittedDate,
+      description: `${req.companyName} posted ${req.jobTitle} mandate`,
+      category: "requisition" as const,
+      createdAt: req.createdAt ?? req.submittedDate,
+    })),
+  ]
+    .sort((a, b) => {
+      const timeA = Date.parse(a.createdAt) || 0;
+      const timeB = Date.parse(b.createdAt) || 0;
+      return timeB - timeA;
+    })
+    .slice(0, 5);
+
   return (
-    <AdminProvider>
-      <AdminShell adminEmail={user.email ?? "admin@virtushrsolutions.com"}>
+    <AdminProvider
+      initialCandidates={candidates}
+      initialRequisitions={requisitions}
+    >
+      <AdminShell
+        adminEmail={user.email ?? "admin@virtushrsolutions.com"}
+        recentActivity={combinedActivity}
+      >
         {children}
       </AdminShell>
     </AdminProvider>

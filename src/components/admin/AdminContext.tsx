@@ -1,81 +1,71 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import {
-  MOCK_CANDIDATES,
-  MOCK_RECRUITER_REQUESTS,
-} from "@/data/mockAdminData";
-import type {
-  Candidate,
-  CandidateStatus,
-  RecruiterRequest,
-  RecruiterRequestStatus,
-} from "@/types/admin";
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+import type { Candidate, RecruiterRequest } from "@/types/admin";
 
 interface AdminContextValue {
   candidates: Candidate[];
   recruiters: RecruiterRequest[];
-  updateCandidateStatus: (id: string, status: CandidateStatus) => void;
-  updateCandidateNotes: (id: string, adminNotes: string) => void;
-  updateRecruiterStatus: (id: string, status: RecruiterRequestStatus) => void;
-  updateRecruiterNotes: (id: string, adminNotes: string) => void;
+  patchCandidate: (id: string, patch: Partial<Candidate>) => void;
+  patchRecruiter: (id: string, patch: Partial<RecruiterRequest>) => void;
 }
 
 const AdminContext = createContext<AdminContextValue | null>(null);
 
-export function AdminProvider({ children }: { children: React.ReactNode }) {
-  const [candidates, setCandidates] = useState<Candidate[]>(MOCK_CANDIDATES);
-  const [recruiters, setRecruiters] = useState<RecruiterRequest[]>(
-    MOCK_RECRUITER_REQUESTS
-  );
+export function AdminProvider({
+  children,
+  initialCandidates,
+  initialRequisitions,
+}: {
+  children: React.ReactNode;
+  initialCandidates: Candidate[];
+  initialRequisitions: RecruiterRequest[];
+}) {
+  const [candidates, setCandidates] = useState<Candidate[]>(initialCandidates);
+  const [recruiters, setRecruiters] =
+    useState<RecruiterRequest[]>(initialRequisitions);
 
-  const updateCandidateStatus = useCallback(
-    (id: string, status: CandidateStatus) => {
+  useEffect(() => {
+    setCandidates(initialCandidates);
+  }, [initialCandidates]);
+
+  useEffect(() => {
+    setRecruiters(initialRequisitions);
+  }, [initialRequisitions]);
+
+  const patchCandidate = useCallback(
+    (id: string, patch: Partial<Candidate>) => {
       setCandidates((prev) =>
-        prev.map((c) => (c.id === id ? { ...c, status } : c))
+        prev.map((c) => (c.id === id ? { ...c, ...patch } : c))
       );
     },
     []
   );
 
-  const updateCandidateNotes = useCallback((id: string, adminNotes: string) => {
-    setCandidates((prev) =>
-      prev.map((c) => (c.id === id ? { ...c, adminNotes } : c))
-    );
-  }, []);
-
-  const updateRecruiterStatus = useCallback(
-    (id: string, status: RecruiterRequestStatus) => {
+  const patchRecruiter = useCallback(
+    (id: string, patch: Partial<RecruiterRequest>) => {
       setRecruiters((prev) =>
-        prev.map((r) => (r.id === id ? { ...r, status } : r))
+        prev.map((r) => (r.id === id ? { ...r, ...patch } : r))
       );
     },
     []
   );
-
-  const updateRecruiterNotes = useCallback((id: string, adminNotes: string) => {
-    setRecruiters((prev) =>
-      prev.map((r) => (r.id === id ? { ...r, adminNotes } : r))
-    );
-  }, []);
 
   const value = useMemo<AdminContextValue>(
     () => ({
       candidates,
       recruiters,
-      updateCandidateStatus,
-      updateCandidateNotes,
-      updateRecruiterStatus,
-      updateRecruiterNotes,
+      patchCandidate,
+      patchRecruiter,
     }),
-    [
-      candidates,
-      recruiters,
-      updateCandidateStatus,
-      updateCandidateNotes,
-      updateRecruiterStatus,
-      updateRecruiterNotes,
-    ]
+    [candidates, recruiters, patchCandidate, patchRecruiter]
   );
 
   return (

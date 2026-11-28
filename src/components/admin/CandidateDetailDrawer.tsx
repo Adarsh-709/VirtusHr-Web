@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from "react";
 import {
+  AlertCircle,
   Check,
   CheckCircle2,
-  Download,
-  Eye,
+  ExternalLink,
   FileText,
   Save,
   X,
@@ -18,13 +18,20 @@ import {
   getInitials,
   getResumeFormatLabel,
 } from "@/components/admin/adminStyles";
-import type { Candidate, CandidateStatus } from "@/types/admin";
+import type {
+  Candidate,
+  CandidateStatus,
+  PortalMutationResult,
+} from "@/types/admin";
 
 interface CandidateDetailDrawerProps {
   candidate: Candidate | null;
   onClose: () => void;
-  onUpdateStatus: (id: string, status: CandidateStatus) => void;
-  onSaveNotes: (id: string, notes: string) => void;
+  onUpdateStatus: (
+    id: string,
+    status: CandidateStatus
+  ) => Promise<PortalMutationResult>;
+  onSaveNotes: (id: string, notes: string) => Promise<PortalMutationResult>;
 }
 
 export default function CandidateDetailDrawer({
@@ -34,23 +41,52 @@ export default function CandidateDetailDrawer({
   onSaveNotes,
 }: CandidateDetailDrawerProps) {
   const [draftNotes, setDraftNotes] = useState("");
-  const [savedNotice, setSavedNotice] = useState(false);
-  const [previewExpanded, setPreviewExpanded] = useState(false);
-  const [downloadedId, setDownloadedId] = useState<string | null>(null);
+  const [savingStatus, setSavingStatus] = useState(false);
+  const [statusSaved, setStatusSaved] = useState(false);
+  const [savingNotes, setSavingNotes] = useState(false);
+  const [notesSaved, setNotesSaved] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
     setDraftNotes(candidate?.adminNotes ?? "");
-    setSavedNotice(false);
-    setPreviewExpanded(false);
-    setDownloadedId(null);
+    setSavingStatus(false);
+    setStatusSaved(false);
+    setSavingNotes(false);
+    setNotesSaved(false);
+    setActionError(null);
   }, [candidate?.id, candidate?.adminNotes]);
 
-  const handleSaveNotes = (e: React.FormEvent) => {
+  const handleStatusChange = async (nextStatus: CandidateStatus) => {
+    if (!candidate || savingStatus) return;
+    setActionError(null);
+    setStatusSaved(false);
+    setSavingStatus(true);
+    const result = await onUpdateStatus(candidate.id, nextStatus);
+    setSavingStatus(false);
+
+    if (result.success) {
+      setStatusSaved(true);
+      window.setTimeout(() => setStatusSaved(false), 2000);
+    } else {
+      setActionError(result.error ?? "Failed to update candidate status.");
+    }
+  };
+
+  const handleSaveNotes = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!candidate) return;
-    onSaveNotes(candidate.id, draftNotes.trim());
-    setSavedNotice(true);
-    window.setTimeout(() => setSavedNotice(false), 2200);
+    if (!candidate || savingNotes) return;
+    setActionError(null);
+    setNotesSaved(false);
+    setSavingNotes(true);
+    const result = await onSaveNotes(candidate.id, draftNotes.trim());
+    setSavingNotes(false);
+
+    if (result.success) {
+      setNotesSaved(true);
+      window.setTimeout(() => setNotesSaved(false), 2200);
+    } else {
+      setActionError(result.error ?? "Failed to save candidate notes.");
+    }
   };
 
   return (
@@ -91,14 +127,12 @@ export default function CandidateDetailDrawer({
                   </span>
                   <select
                     value={candidate.status}
+                    disabled={savingStatus}
                     onChange={(e) =>
-                      onUpdateStatus(
-                        candidate.id,
-                        e.target.value as CandidateStatus
-                      )
+                      void handleStatusChange(e.target.value as CandidateStatus)
                     }
                     aria-label={`Change pipeline status for ${candidate.fullName}`}
-                    className="rounded-lg border border-[#E5E8F0] bg-[#FAFBFD] px-[10px] py-[4px] text-[12px] font-medium text-[#161822] focus:outline-none focus:border-[#4B4AEF]"
+                    className="rounded-lg border border-[#E5E8F0] bg-[#FAFBFD] px-[10px] py-[4px] text-[12px] font-medium text-[#161822] disabled:opacity-60 focus:outline-none focus:border-[#4B4AEF]"
                   >
                     {CANDIDATE_STATUSES.map((status) => (
                       <option key={status} value={status}>
@@ -106,6 +140,17 @@ export default function CandidateDetailDrawer({
                       </option>
                     ))}
                   </select>
+                  {savingStatus && (
+                    <span className="text-[11.5px] text-[#8E95AA]">
+                      Saving...
+                    </span>
+                  )}
+                  {statusSaved && (
+                    <span className="inline-flex items-center gap-[4px] text-[11.5px] font-medium text-[#1F7A4D]">
+                      <Check className="w-[12px] h-[12px]" />
+                      Saved
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
@@ -122,6 +167,16 @@ export default function CandidateDetailDrawer({
 
           {/* Scrollable Body */}
           <div className="flex-1 overflow-y-auto subtle-scroll p-[24px] space-y-[22px] bg-white">
+            {actionError && (
+              <div
+                role="alert"
+                className="flex items-center gap-[8px] rounded-xl bg-red-50 border border-red-200/80 px-[14px] py-[10px] text-[12.5px] text-red-700"
+              >
+                <AlertCircle className="w-[15px] h-[15px] shrink-0" />
+                <span>{actionError}</span>
+              </div>
+            )}
+
             {/* 2. Personal Information */}
             <section className="pb-[20px] border-b border-[#ECEEF4]">
               <h3 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#9AA0B5] mb-[12px]">
@@ -197,16 +252,20 @@ export default function CandidateDetailDrawer({
                 <p className="text-[11.5px] text-[#8E95AA] mb-[8px]">
                   Key Skills
                 </p>
-                <div className="flex flex-wrap gap-[6px]">
-                  {candidate.keySkills.map((skill) => (
-                    <span
-                      key={skill}
-                      className="inline-flex items-center px-[10px] py-[4px] rounded-md bg-[#F5F6FA] text-[#52586D] text-[12px] font-medium"
-                    >
-                      {skill}
-                    </span>
-                  ))}
-                </div>
+                {candidate.keySkills.length === 0 ? (
+                  <p className="text-[12.5px] text-[#9AA0B5]">None specified</p>
+                ) : (
+                  <div className="flex flex-wrap gap-[6px]">
+                    {candidate.keySkills.map((skill) => (
+                      <span
+                        key={skill}
+                        className="inline-flex items-center px-[10px] py-[4px] rounded-md bg-[#F5F6FA] text-[#52586D] text-[12px] font-medium"
+                      >
+                        {skill}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
             </section>
 
@@ -243,78 +302,42 @@ export default function CandidateDetailDrawer({
                 Resume &amp; Recruitment Consent
               </h3>
 
-              <div className="rounded-xl border border-[#ECEEF4] bg-[#FAFBFD] p-[14px]">
-                <div className="flex flex-wrap items-center justify-between gap-[12px]">
+              {candidate.resumeUrl ? (
+                <div className="rounded-xl border border-[#ECEEF4] bg-[#FAFBFD] p-[14px] flex flex-wrap items-center justify-between gap-[12px]">
                   <div className="flex items-center gap-[10px] min-w-0">
                     <div className="w-[36px] h-[36px] rounded-lg bg-[#F3F4FF] text-[#4B4AEF] flex items-center justify-center shrink-0">
                       <FileText className="w-[16px] h-[16px]" />
                     </div>
                     <div className="min-w-0">
                       <p className="text-[13px] font-semibold text-[#161822] truncate">
-                        {candidate.resumeFileName}
+                        {candidate.resumeFileName ?? "Candidate Resume"}
                       </p>
                       <p className="text-[11.5px] text-[#8E95AA]">
-                        {getResumeFormatLabel(candidate.resumeFileName)} &middot;{" "}
-                        {candidate.resumeFileSize} &middot; PDF / DOC / DOCX
-                        (Max 5MB)
+                        {candidate.resumeFileName
+                          ? getResumeFormatLabel(candidate.resumeFileName)
+                          : "CV"}
+                        {candidate.resumeFileSize
+                          ? ` · ${candidate.resumeFileSize}`
+                          : " · Supabase Storage"}
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-[8px] shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => setPreviewExpanded((prev) => !prev)}
-                      className="inline-flex items-center gap-[5px] px-[10px] py-[6px] rounded-lg border border-[#E5E8F0] bg-white hover:bg-[#F7F8FC] text-[12px] font-medium text-[#52586D] transition-colors"
-                    >
-                      <Eye className="w-[13px] h-[13px]" />
-                      {previewExpanded ? "Hide" : "Preview"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDownloadedId(candidate.id)}
-                      className="inline-flex items-center gap-[5px] px-[11px] py-[6px] rounded-lg bg-[#6366F1]/90 hover:bg-[#4B4AEF] text-white text-[12px] font-medium transition-colors"
-                    >
-                      {downloadedId === candidate.id ? (
-                        <>
-                          <Check className="w-[13px] h-[13px]" />
-                          Prepared
-                        </>
-                      ) : (
-                        <>
-                          <Download className="w-[13px] h-[13px]" />
-                          Download
-                        </>
-                      )}
-                    </button>
-                  </div>
+                  <a
+                    href={candidate.resumeUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-[6px] px-[12px] py-[7px] rounded-lg bg-[#6366F1]/90 hover:bg-[#4B4AEF] text-white text-[12px] font-medium transition-colors shrink-0"
+                  >
+                    <span>Open Resume</span>
+                    <ExternalLink className="w-[13px] h-[13px]" />
+                  </a>
                 </div>
-
-                {previewExpanded && (
-                  <div className="mt-[14px] rounded-lg border border-[#ECEEF4] bg-white p-[18px] space-y-[12px]">
-                    <div className="pb-[10px] border-b border-[#F1F3F9] flex flex-wrap items-start justify-between gap-[8px]">
-                      <div>
-                        <p className="font-heading text-[14px] font-bold text-[#161822]">
-                          {candidate.fullName}
-                        </p>
-                        <p className="text-[12px] font-medium text-[#4B4AEF]">
-                          {candidate.currentJobTitle}
-                        </p>
-                      </div>
-                      <p className="text-[11.5px] text-[#8E95AA]">
-                        {candidate.currentCityState}
-                      </p>
-                    </div>
-                    <p className="text-[12.5px] text-[#52586D] leading-relaxed">
-                      {candidate.totalExperience} experience in{" "}
-                      {candidate.industry}. Primary competencies:{" "}
-                      {candidate.keySkills.join(", ")}. Preferred sector:{" "}
-                      {candidate.preferredIndustry} ({candidate.availability}{" "}
-                      notice).
-                    </p>
-                  </div>
-                )}
-              </div>
+              ) : (
+                <div className="rounded-xl border border-dashed border-[#DCE0EB] bg-[#FAFBFD] px-[14px] py-[14px] text-[12.5px] text-[#8E95AA]">
+                  No resume file attached
+                </div>
+              )}
 
               {candidate.consentConfirmed && (
                 <p className="flex items-center gap-[6px] text-[12px] text-[#7C8299]">
@@ -336,7 +359,10 @@ export default function CandidateDetailDrawer({
                 >
                   Admin Notes
                 </label>
-                {savedNotice && (
+                {savingNotes && (
+                  <span className="text-[12px] text-[#8E95AA]">Saving...</span>
+                )}
+                {notesSaved && (
                   <span className="inline-flex items-center gap-[4px] text-[12px] font-medium text-[#1F7A4D]">
                     <Check className="w-[13px] h-[13px]" />
                     Saved
@@ -349,7 +375,7 @@ export default function CandidateDetailDrawer({
                 value={draftNotes}
                 onChange={(e) => {
                   setDraftNotes(e.target.value);
-                  if (savedNotice) setSavedNotice(false);
+                  if (notesSaved) setNotesSaved(false);
                 }}
                 placeholder="Add screening notes, notice period, or client interview feedback..."
                 className="w-full rounded-xl border border-[#E5E8F0] bg-[#FAFBFD] p-[12px] text-[13px] leading-relaxed text-[#161822] placeholder:text-[#9AA0B5] focus:outline-none focus:bg-white focus:border-[#4B4AEF] resize-none"
@@ -357,10 +383,11 @@ export default function CandidateDetailDrawer({
               <div className="flex justify-end">
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-[6px] px-[14px] py-[7px] rounded-lg bg-[#F3F4FF] hover:bg-[#4B4AEF] text-[#4B4AEF] hover:text-white text-[12.5px] font-semibold transition-colors"
+                  disabled={savingNotes}
+                  className="inline-flex items-center gap-[6px] px-[14px] py-[7px] rounded-lg bg-[#F3F4FF] hover:bg-[#4B4AEF] disabled:opacity-60 text-[#4B4AEF] hover:text-white text-[12.5px] font-semibold transition-colors"
                 >
                   <Save className="w-[13px] h-[13px]" />
-                  Save Notes
+                  {savingNotes ? "Saving..." : "Save Notes"}
                 </button>
               </div>
             </form>

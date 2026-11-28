@@ -16,9 +16,9 @@ import {
 } from "lucide-react";
 import { VirtusHexLogo } from "@/components/BrandMarks";
 import { useAdminData } from "@/components/admin/AdminContext";
-import { MOCK_ACTIVITY_FEED } from "@/data/mockAdminData";
 import { logoutAction } from "@/lib/actions/authActions";
 import { EASE_OUT_QUINT } from "@/lib/motion";
+import type { AdminActivityItem } from "@/types/admin";
 
 function getEmailInitials(email: string): string {
   const local = email.split("@")[0] ?? "";
@@ -141,13 +141,17 @@ function SidebarNavContent({
   );
 }
 
+interface AdminShellProps {
+  children: React.ReactNode;
+  adminEmail: string;
+  recentActivity: AdminActivityItem[];
+}
+
 export default function AdminShell({
   children,
   adminEmail,
-}: {
-  children: React.ReactNode;
-  adminEmail: string;
-}) {
+  recentActivity,
+}: AdminShellProps) {
   const initials = getEmailInitials(adminEmail);
   const pathname = usePathname();
   const { candidates, recruiters } = useAdminData();
@@ -170,26 +174,26 @@ export default function AdminShell({
       (r) => r.status !== "Closed"
     ).length;
 
-    const candDenom = Math.max(candidates.length, 1);
-    const reqDenom = Math.max(recruiters.length, 1);
+    const candDenom = candidates.length;
+    const reqDenom = recruiters.length;
 
     return [
       {
         label: "New Candidates",
         count: newCandidates,
-        pct: Math.round((newCandidates / candDenom) * 100),
+        pct: candDenom > 0 ? Math.round((newCandidates / candDenom) * 100) : 0,
         barClass: "bg-[#4B4AEF]",
       },
       {
         label: "In Review",
         count: inReview,
-        pct: Math.round((inReview / candDenom) * 100),
+        pct: candDenom > 0 ? Math.round((inReview / candDenom) * 100) : 0,
         barClass: "bg-[#7D7FF6]",
       },
       {
         label: "Active Mandates",
         count: activeMandates,
-        pct: Math.round((activeMandates / reqDenom) * 100),
+        pct: reqDenom > 0 ? Math.round((activeMandates / reqDenom) * 100) : 0,
         barClass: "bg-[#64748B]",
       },
     ];
@@ -288,7 +292,9 @@ export default function AdminShell({
             className="w-[34px] h-[34px] rounded-full border border-[#ECEEF4] flex items-center justify-center text-[#7C8299] hover:text-[#161822] hover:bg-[#F7F8FC] transition-colors relative shrink-0"
           >
             <Bell className="w-[15px] h-[15px]" />
-            <span className="w-[6px] h-[6px] rounded-full bg-[#4B4AEF] absolute top-[7px] right-[8px]" />
+            {snapshot[0].count + snapshot[2].count > 0 && (
+              <span className="w-[6px] h-[6px] rounded-full bg-[#4B4AEF] absolute top-[7px] right-[8px]" />
+            )}
           </button>
 
           <div
@@ -306,7 +312,9 @@ export default function AdminShell({
           {notifOpen && (
             <div className="absolute left-0 top-[44px] w-full rounded-xl border border-[#ECEEF4] bg-white shadow-[0_12px_30px_-12px_rgba(22,24,34,0.14)] p-[12px] z-20">
               <p className="text-[12px] font-semibold text-[#161822]">
-                All caught up
+                {snapshot[0].count + snapshot[2].count > 0
+                  ? "Live pipeline summary"
+                  : "All caught up"}
               </p>
               <p className="text-[11.5px] text-[#8E95AA] mt-[2px] leading-relaxed">
                 {snapshot[0].count} new candidates and {snapshot[2].count}{" "}
@@ -339,7 +347,12 @@ export default function AdminShell({
                 <div className="h-[3px] w-full rounded-full bg-[#F1F3F9] overflow-hidden">
                   <div
                     className={`h-full rounded-full transition-all duration-300 ${item.barClass}`}
-                    style={{ width: `${Math.max(item.pct, 14)}%` }}
+                    style={{
+                      width:
+                        item.count === 0
+                          ? "0%"
+                          : `${Math.max(item.pct, 12)}%`,
+                    }}
                   />
                 </div>
               </div>
@@ -351,30 +364,36 @@ export default function AdminShell({
             <h3 className="font-heading text-[13.5px] font-semibold text-[#161822] mb-[16px]">
               Recent Activity
             </h3>
-            <ul className="space-y-[16px]">
-              {MOCK_ACTIVITY_FEED.map((entry, idx) => (
-                <li
-                  key={entry.id}
-                  className="flex items-start gap-[10px] relative"
-                >
-                  <span
-                    className={`w-[6px] h-[6px] rounded-full mt-[6px] shrink-0 ${
-                      idx === 0 || entry.category === "placement"
-                        ? "bg-[#4B4AEF]"
-                        : "bg-[#CBD1E1]"
-                    }`}
-                  />
-                  <div className="min-w-0">
-                    <p className="text-[11px] font-medium text-[#9AA0B5]">
-                      {entry.timeLabel}
-                    </p>
-                    <p className="text-[12.5px] leading-[1.45] text-[#52586D] mt-[2px]">
-                      {entry.description}
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </ul>
+            {recentActivity.length === 0 ? (
+              <p className="text-[12.5px] text-[#9AA0B5] py-[4px]">
+                No recent pipeline activity yet
+              </p>
+            ) : (
+              <ul className="space-y-[16px]">
+                {recentActivity.map((entry, idx) => (
+                  <li
+                    key={entry.id}
+                    className="flex items-start gap-[10px] relative"
+                  >
+                    <span
+                      className={`w-[6px] h-[6px] rounded-full mt-[6px] shrink-0 ${
+                        idx === 0 || entry.category === "placement"
+                          ? "bg-[#4B4AEF]"
+                          : "bg-[#CBD1E1]"
+                      }`}
+                    />
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-medium text-[#9AA0B5]">
+                        {entry.timeLabel}
+                      </p>
+                      <p className="text-[12.5px] leading-[1.45] text-[#52586D] mt-[2px]">
+                        {entry.description}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </div>
       </aside>
