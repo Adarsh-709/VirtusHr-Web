@@ -724,6 +724,7 @@ export default function ResourcesClient() {
       <AnimatePresence>
         {activeArticle && (
           <motion.div
+            data-lenis-prevent
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -732,6 +733,7 @@ export default function ResourcesClient() {
             className="fixed inset-0 z-50 bg-[#131520]/55 backdrop-blur-[2px] flex items-center justify-center p-4"
           >
             <motion.div
+              data-lenis-prevent
               ref={articleDialogRef}
               tabIndex={-1}
               role="dialog"
@@ -742,7 +744,7 @@ export default function ResourcesClient() {
               exit={{ opacity: 0, y: 8, scale: 0.98 }}
               transition={{ duration: 0.25, ease: EASE_OUT_QUINT }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-xl max-h-[90vh] overflow-y-auto subtle-scroll rounded-3xl bg-white p-6 sm:p-8 shadow-2xl border border-slate-200/80 relative"
+              className="w-full max-w-xl max-h-[90vh] overflow-y-auto overscroll-contain subtle-scroll rounded-3xl bg-white p-6 sm:p-8 shadow-2xl border border-slate-200/80 relative"
             >
               <button
                 type="button"
