@@ -16,6 +16,7 @@ export default function AdminOverviewPage() {
     updateCandidateStatus,
     updateCandidateNotes,
     updateRecruiterStatus,
+    updateRecruiterNotes,
   } = useAdminData();
 
   const [selectedCandidateId, setSelectedCandidateId] = useState<string | null>(
@@ -111,6 +112,7 @@ export default function AdminOverviewPage() {
         requisition={activeRequisition}
         onClose={() => setSelectedRequisitionId(null)}
         onUpdateStatus={updateRecruiterStatus}
+        onSaveNotes={updateRecruiterNotes}
       />
     </div>
   );

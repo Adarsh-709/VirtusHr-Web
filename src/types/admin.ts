@@ -6,47 +6,69 @@ export type CandidateStatus =
   | "Placed"
   | "Rejected";
 
+export type CandidateAvailability =
+  | "Immediate"
+  | "15 Days"
+  | "30 Days"
+  | "60 Days";
+
 export type RecruiterRequestStatus =
   | "New"
   | "Contacted"
   | "Sourcing"
+  | "Shortlist Sent"
   | "Closed";
 
 export type WorkMode = "On-site" | "Hybrid" | "Remote";
 
 export interface Candidate {
   id: string;
+  // Personal Information
   fullName: string;
   email: string;
   phone: string;
-  currentLocation: string;
-  targetRole: string;
+  currentCityState: string;
+  nationality: string;
+  // Professional Details
+  totalExperience: string;
+  currentJobTitle: string;
   industry: string;
-  experienceYears: number;
-  education: string;
+  keySkills: string[];
+  // Job Preferences
+  preferredIndustry: string;
+  availability: CandidateAvailability;
+  // Resume & Consent
   resumeFileName: string;
+  resumeFileSize: string;
+  consentConfirmed: boolean;
+  // Admin Workflow
   status: CandidateStatus;
   appliedDate: string;
   adminNotes: string;
-  summary?: string;
 }
 
 export interface RecruiterRequest {
   id: string;
   companyName: string;
   contactPerson: string;
-  email: string;
+  businessEmail: string;
   phone: string;
+  websiteUrl?: string;
+  jobTitle: string;
   industry: string;
-  requiredRole: string;
-  skillsNeeded: string[];
-  educationPreference: string;
-  experienceRange: string;
+  openingsCount: string;
   workMode: WorkMode;
   location: string;
+  experienceRange: string;
+  budgetRange?: string;
+  mandatorySkills: string[];
+  educationQualification: string;
   jobDescription: string;
-  jdFileName: string;
+  jdFileName?: string;
+  hiringTimeline: string;
+  consentConfirmed: boolean;
   status: RecruiterRequestStatus;
+  adminNotes?: string;
   submittedDate: string;
 }
 

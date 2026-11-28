@@ -3,35 +3,37 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Search, SlidersHorizontal, X } from "lucide-react";
 
-export interface FilterOption<T extends string> {
+export interface FilterOption<T extends string = string> {
   value: T;
   label: string;
   count: number;
 }
 
-interface AdminFilterToolbarProps<T extends string> {
+export interface FilterGroup<T extends string = string> {
+  id: string;
+  label: string;
+  value: T;
+  options: FilterOption<T>[];
+  onChange: (value: T) => void;
+}
+
+interface AdminFilterToolbarProps {
   heading: string;
   helperText: string;
   searchValue: string;
   onSearchChange: (value: string) => void;
   searchPlaceholder: string;
-  filterLabel: string;
-  filterValue: T;
-  filterOptions: FilterOption<T>[];
-  onFilterChange: (value: T) => void;
+  filterGroups: FilterGroup[];
 }
 
-export default function AdminFilterToolbar<T extends string>({
+export default function AdminFilterToolbar({
   heading,
   helperText,
   searchValue,
   onSearchChange,
   searchPlaceholder,
-  filterLabel,
-  filterValue,
-  filterOptions,
-  onFilterChange,
-}: AdminFilterToolbarProps<T>) {
+  filterGroups,
+}: AdminFilterToolbarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const popoverRef = useRef<HTMLDivElement>(null);
 
@@ -58,7 +60,15 @@ export default function AdminFilterToolbar<T extends string>({
     };
   }, [menuOpen]);
 
-  const isFiltered = filterValue !== ("All" as T);
+  const activeGroups = filterGroups.filter((g) => g.value !== "All");
+  const activeCount = activeGroups.length;
+
+  let buttonText = "Filter";
+  if (activeCount === 1) {
+    buttonText = activeGroups[0].value;
+  } else if (activeCount > 1) {
+    buttonText = `Filter (${activeCount})`;
+  }
 
   return (
     <div className="mt-[26px] mb-[22px] flex flex-col sm:flex-row sm:items-center justify-between gap-[14px]">
@@ -71,7 +81,7 @@ export default function AdminFilterToolbar<T extends string>({
 
       <div className="flex items-center gap-[10px]">
         {/* Single Clean Search Input */}
-        <div className="relative w-full sm:w-[230px]">
+        <div className="relative w-full sm:w-[245px]">
           <Search className="w-[14px] h-[14px] text-[#9AA0B5] absolute left-[12px] top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="search"
@@ -101,58 +111,82 @@ export default function AdminFilterToolbar<T extends string>({
             aria-expanded={menuOpen}
             aria-haspopup="menu"
             className={`border rounded-lg px-[14px] py-[8px] text-[13px] font-medium inline-flex items-center gap-[7px] transition-colors ${
-              isFiltered
+              activeCount > 0
                 ? "border-[#4B4AEF]/35 bg-[#F3F4FF] text-[#4B4AEF]"
                 : "border-[#E5E8F0] bg-white hover:bg-[#F8F9FC] text-[#52586D]"
             }`}
           >
             <SlidersHorizontal className="w-[13px] h-[13px] shrink-0" />
-            <span>{isFiltered ? filterValue : "Filter"}</span>
+            <span>{buttonText}</span>
           </button>
 
           {menuOpen && (
             <div
               role="menu"
-              aria-label={filterLabel}
-              className="absolute right-0 mt-[8px] w-[205px] rounded-xl border border-[#ECEEF4] bg-white shadow-[0_14px_34px_-12px_rgba(22,24,34,0.14)] p-[6px] z-30"
+              aria-label="Filter options"
+              data-lenis-prevent
+              className="absolute right-0 mt-[8px] w-[235px] max-h-[420px] overflow-y-auto subtle-scroll rounded-xl border border-[#ECEEF4] bg-white shadow-[0_14px_34px_-12px_rgba(22,24,34,0.14)] p-[8px] z-30 space-y-[8px]"
             >
-              <p className="px-[10px] py-[6px] text-[11px] font-semibold uppercase tracking-[0.06em] text-[#9AA0B5]">
-                {filterLabel}
-              </p>
-              <div className="space-y-[2px]">
-                {filterOptions.map((option) => {
-                  const selected = filterValue === option.value;
-                  return (
-                    <button
-                      key={option.value}
-                      type="button"
-                      role="menuitemradio"
-                      aria-checked={selected}
-                      onClick={() => {
-                        onFilterChange(option.value);
-                        setMenuOpen(false);
-                      }}
-                      className={`w-full text-left px-[10px] py-[7px] rounded-lg text-[12.5px] flex items-center justify-between gap-[8px] transition-colors ${
-                        selected
-                          ? "bg-[#F3F4FF] text-[#4B4AEF] font-semibold"
-                          : "text-[#52586D] hover:bg-[#F7F8FC] hover:text-[#161822]"
-                      }`}
-                    >
-                      <span className="flex items-center gap-[7px] truncate">
-                        <Check
-                          className={`w-[13px] h-[13px] shrink-0 ${
-                            selected ? "opacity-100" : "opacity-0"
+              {activeCount > 0 && (
+                <div className="flex justify-end px-[6px] pt-[2px]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      for (const g of filterGroups) g.onChange("All");
+                    }}
+                    className="text-[11px] font-medium text-[#4B4AEF] hover:underline"
+                  >
+                    Clear all filters
+                  </button>
+                </div>
+              )}
+
+              {filterGroups.map((group, idx) => (
+                <div
+                  key={group.id}
+                  className={
+                    idx > 0 ? "pt-[8px] border-t border-[#ECEEF4]" : ""
+                  }
+                >
+                  <p className="px-[8px] py-[4px] text-[10.5px] font-semibold uppercase tracking-[0.07em] text-[#9AA0B5]">
+                    {group.label}
+                  </p>
+                  <div className="space-y-[2px]">
+                    {group.options.map((option) => {
+                      const selected = group.value === option.value;
+                      return (
+                        <button
+                          key={option.value}
+                          type="button"
+                          role="menuitemradio"
+                          aria-checked={selected}
+                          onClick={() => {
+                            group.onChange(option.value);
+                            if (filterGroups.length === 1) setMenuOpen(false);
+                          }}
+                          className={`w-full text-left px-[9px] py-[6px] rounded-lg text-[12.5px] flex items-center justify-between gap-[8px] transition-colors ${
+                            selected
+                              ? "bg-[#F3F4FF] text-[#4B4AEF] font-semibold"
+                              : "text-[#52586D] hover:bg-[#F7F8FC] hover:text-[#161822]"
                           }`}
-                        />
-                        <span className="truncate">{option.label}</span>
-                      </span>
-                      <span className="text-[11px] text-[#9AA0B5] tabular-nums shrink-0">
-                        {option.count}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+                        >
+                          <span className="flex items-center gap-[7px] truncate">
+                            <Check
+                              className={`w-[13px] h-[13px] shrink-0 ${
+                                selected ? "opacity-100" : "opacity-0"
+                              }`}
+                            />
+                            <span className="truncate">{option.label}</span>
+                          </span>
+                          <span className="text-[11px] text-[#9AA0B5] tabular-nums shrink-0">
+                            {option.count}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </div>

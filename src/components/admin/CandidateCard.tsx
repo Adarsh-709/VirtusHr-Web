@@ -27,18 +27,23 @@ export default function CandidateCard({
         {getInitials(candidate.fullName)}
       </div>
 
-      {/* Name & Target Role */}
+      {/* Name & Current / Most Recent Job Title */}
       <h3 className="font-heading text-[15px] font-semibold text-[#161822] leading-snug max-w-full truncate">
         {candidate.fullName}
       </h3>
       <p className="text-[13px] text-[#7C8299] mt-[3px] line-clamp-1 max-w-full">
-        {candidate.targetRole}
+        {candidate.currentJobTitle}
       </p>
 
-      {/* Clean Minimal Metadata Line */}
+      {/* Understated Metadata Line */}
       <p className="text-[12px] text-[#9AA0B5] mt-[10px] truncate max-w-full">
-        {candidate.currentLocation} &middot; {candidate.experienceYears} yrs exp
+        {candidate.currentCityState} &middot; {candidate.totalExperience}
       </p>
+
+      {/* Subtle Availability Pill */}
+      <span className="mt-[8px] inline-flex items-center px-[9px] py-[2.5px] rounded-full bg-[#F5F6FA] text-[#6D7388] text-[11px] font-medium whitespace-nowrap">
+        Available: {candidate.availability}
+      </span>
 
       {/* Primary Soft-Indigo Action Button */}
       <button
@@ -47,7 +52,7 @@ export default function CandidateCard({
           e.stopPropagation();
           onSelect(candidate);
         }}
-        className="mt-[20px] w-full bg-[#6366F1]/90 hover:bg-[#4B4AEF] text-white text-[12.5px] font-medium py-[9px] px-[12px] rounded-lg inline-flex items-center justify-center gap-[7px] transition-colors whitespace-nowrap"
+        className="mt-[18px] w-full bg-[#6366F1]/90 hover:bg-[#4B4AEF] text-white text-[12.5px] font-medium py-[9px] px-[12px] rounded-lg inline-flex items-center justify-center gap-[7px] transition-colors whitespace-nowrap"
       >
         <FileText className="w-[14px] h-[14px] shrink-0" />
         <span>View Profile &amp; Resume</span>

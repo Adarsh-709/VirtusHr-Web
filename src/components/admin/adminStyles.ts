@@ -1,6 +1,8 @@
 import type {
+  CandidateAvailability,
   CandidateStatus,
   RecruiterRequestStatus,
+  WorkMode,
 } from "@/types/admin";
 
 export const CANDIDATE_STATUSES: CandidateStatus[] = [
@@ -12,12 +14,22 @@ export const CANDIDATE_STATUSES: CandidateStatus[] = [
   "Rejected",
 ];
 
+export const CANDIDATE_AVAILABILITIES: CandidateAvailability[] = [
+  "Immediate",
+  "15 Days",
+  "30 Days",
+  "60 Days",
+];
+
 export const RECRUITER_STATUSES: RecruiterRequestStatus[] = [
   "New",
   "Contacted",
   "Sourcing",
+  "Shortlist Sent",
   "Closed",
 ];
+
+export const WORK_MODES: WorkMode[] = ["On-site", "Hybrid", "Remote"];
 
 export const INDUSTRY_FILTERS = [
   "All",
@@ -73,6 +85,10 @@ export const RECRUITER_STATUS_STYLES: Record<
     pill: "bg-[#EEF7FF] text-[#1E6BB8]",
     dot: "bg-[#3B82F6]",
   },
+  "Shortlist Sent": {
+    pill: "bg-[#F6F2FF] text-[#6D3FD6]",
+    dot: "bg-[#8B5CF6]",
+  },
   Closed: {
     pill: "bg-[#F5F6FA] text-[#6D7388]",
     dot: "bg-[#9AA0B5]",
@@ -109,4 +125,16 @@ export function getInitials(name: string): string {
   if (parts.length === 0) return "?";
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+export function getResumeFormatLabel(fileName: string): string {
+  const ext = fileName.split(".").pop()?.toUpperCase();
+  if (ext === "DOCX" || ext === "DOC" || ext === "PDF") return ext;
+  return "PDF";
+}
+
+export function formatOpeningsLabel(openingsCount: string): string {
+  if (openingsCount === "1") return "1 Position";
+  if (openingsCount.toLowerCase() === "bulk") return "Bulk Hiring";
+  return `${openingsCount} Positions`;
 }

@@ -18,6 +18,7 @@ interface AdminContextValue {
   updateCandidateStatus: (id: string, status: CandidateStatus) => void;
   updateCandidateNotes: (id: string, adminNotes: string) => void;
   updateRecruiterStatus: (id: string, status: RecruiterRequestStatus) => void;
+  updateRecruiterNotes: (id: string, adminNotes: string) => void;
 }
 
 const AdminContext = createContext<AdminContextValue | null>(null);
@@ -52,6 +53,12 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
+  const updateRecruiterNotes = useCallback((id: string, adminNotes: string) => {
+    setRecruiters((prev) =>
+      prev.map((r) => (r.id === id ? { ...r, adminNotes } : r))
+    );
+  }, []);
+
   const value = useMemo<AdminContextValue>(
     () => ({
       candidates,
@@ -59,6 +66,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
       updateCandidateStatus,
       updateCandidateNotes,
       updateRecruiterStatus,
+      updateRecruiterNotes,
     }),
     [
       candidates,
@@ -66,6 +74,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
       updateCandidateStatus,
       updateCandidateNotes,
       updateRecruiterStatus,
+      updateRecruiterNotes,
     ]
   );
 
