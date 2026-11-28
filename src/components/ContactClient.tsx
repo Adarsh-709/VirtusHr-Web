@@ -42,7 +42,7 @@ const ENQUIRY_TYPES = [
 ];
 
 const TRUST_ITEMS = [
-  { text: "Prompt Response Within 1–2 Days", Icon: Clock },
+  { text: "Response Within 1–2 Days", Icon: Clock },
   { text: "Direct Access to HR Professionals", Icon: User },
   { text: "Confidential and Secure Handling", Icon: ShieldCheck },
   { text: "No Obligation Initial Discussion", Icon: Check },
