@@ -1,0 +1,57 @@
+import { FileText } from "lucide-react";
+import { CandidateStatusBadge } from "@/components/admin/StatusBadge";
+import { getInitials } from "@/components/admin/adminStyles";
+import type { Candidate } from "@/types/admin";
+
+interface CandidateCardProps {
+  candidate: Candidate;
+  onSelect: (candidate: Candidate) => void;
+}
+
+export default function CandidateCard({
+  candidate,
+  onSelect,
+}: CandidateCardProps) {
+  return (
+    <article
+      onClick={() => onSelect(candidate)}
+      className="bg-white rounded-2xl border border-[#ECEEF4] hover:border-[#D5D9F8] hover:shadow-[0_10px_30px_-15px_rgba(75,74,239,0.12)] transition-all duration-200 p-[22px] flex flex-col items-center text-center relative min-w-0 cursor-pointer group"
+    >
+      {/* Top-Right Subtle Status Pill */}
+      <div className="absolute top-[16px] right-[16px]">
+        <CandidateStatusBadge status={candidate.status} />
+      </div>
+
+      {/* Centered Monogram Avatar */}
+      <div className="w-[60px] h-[60px] rounded-full bg-[#F2F3FF] text-[#4B4AEF] text-[17px] font-semibold flex items-center justify-center border border-[#E4E7FF] mt-[22px] mb-[16px] shrink-0">
+        {getInitials(candidate.fullName)}
+      </div>
+
+      {/* Name & Target Role */}
+      <h3 className="font-heading text-[15px] font-semibold text-[#161822] leading-snug max-w-full truncate">
+        {candidate.fullName}
+      </h3>
+      <p className="text-[13px] text-[#7C8299] mt-[3px] line-clamp-1 max-w-full">
+        {candidate.targetRole}
+      </p>
+
+      {/* Clean Minimal Metadata Line */}
+      <p className="text-[12px] text-[#9AA0B5] mt-[10px] truncate max-w-full">
+        {candidate.currentLocation} &middot; {candidate.experienceYears} yrs exp
+      </p>
+
+      {/* Primary Soft-Indigo Action Button */}
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          onSelect(candidate);
+        }}
+        className="mt-[20px] w-full bg-[#6366F1]/90 hover:bg-[#4B4AEF] text-white text-[12.5px] font-medium py-[9px] px-[12px] rounded-lg inline-flex items-center justify-center gap-[7px] transition-colors whitespace-nowrap"
+      >
+        <FileText className="w-[14px] h-[14px] shrink-0" />
+        <span>View Profile &amp; Resume</span>
+      </button>
+    </article>
+  );
+}
