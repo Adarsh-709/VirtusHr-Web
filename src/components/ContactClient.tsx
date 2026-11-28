@@ -63,6 +63,8 @@ export default function ContactClient() {
   const [enquiryType, setEnquiryType] = useState("");
   const [message, setMessage] = useState("");
   const [consent, setConsent] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
 
   const footerRef = useRef<HTMLElement>(null);
@@ -98,19 +100,77 @@ export default function ContactClient() {
     setResumeOpen(true);
   };
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!fullName.trim() || !email.trim() || !enquiryType || !message.trim() || !consent) {
+    if (
+      !fullName.trim() ||
+      !email.trim() ||
+      !enquiryType ||
+      !message.trim() ||
+      !consent ||
+      submitting
+    ) {
       return;
     }
-    setSubmitted(true);
+
+    setSubmitting(true);
+    setSubmitError(null);
+
+    try {
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fullName: fullName.trim(),
+          email: email.trim(),
+          phone: phone.trim(),
+          enquiryType,
+          message: message.trim(),
+          consent,
+        }),
+      });
+
+      const data = (await res.json().catch(() => null)) as
+        | { ok?: boolean; error?: string }
+        | null;
+
+      if (!res.ok || !data?.ok) {
+        setSubmitError(
+          data?.error ||
+            "Could not send your enquiry right now. Please use Email or WhatsApp below."
+        );
+        return;
+      }
+
+      setSubmitted(true);
+    } catch {
+      setSubmitError(
+        "Network error while sending your enquiry. Please use Email or WhatsApp below."
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
+  const formattedEnquiryBody = [
+    `Hello Virtus HR Solutions,`,
+    ``,
+    `Name: ${fullName || "Not provided"}`,
+    `Email: ${email || "Not provided"}`,
+    `Phone: ${phone || "Not provided"}`,
+    `Enquiry Type: ${enquiryType || "HR Consulting"}`,
+    ``,
+    `Message:`,
+    message || "Please get in touch regarding our HR requirements.",
+  ].join("\n");
+
   const whatsappUrl = `https://wa.me/${SITE_INFO.whatsappNumber}?text=${encodeURIComponent(
-    `Hello Virtus HR Solutions, I am ${fullName || "reaching out"} regarding ${
-      enquiryType || "HR Consulting"
-    }.`
+    formattedEnquiryBody
   )}`;
+
+  const mailtoUrl = `mailto:${SITE_INFO.email}?subject=${encodeURIComponent(
+    `[VirtusHR Enquiry] ${enquiryType || "General Enquiry"} — ${fullName || "Website Visitor"}`
+  )}&body=${encodeURIComponent(formattedEnquiryBody)}`;
 
   return (
     <MotionConfig reducedMotion="user">
@@ -443,17 +503,45 @@ export default function ContactClient() {
                       </label>
                     </div>
 
+                    {submitError && (
+                      <div
+                        role="alert"
+                        className="rounded-2xl border border-rose-200 bg-rose-50/90 p-4 text-sm text-rose-900"
+                      >
+                        <p className="font-medium">{submitError}</p>
+                        <div className="mt-3 flex flex-wrap gap-2.5">
+                          <a
+                            href={mailtoUrl}
+                            className="inline-flex items-center gap-1.5 rounded-full bg-brand-primary hover:bg-brand-primaryHover text-white px-4 py-2 text-xs font-semibold transition-colors"
+                          >
+                            <Mail className="w-3.5 h-3.5" />
+                            Send via Email
+                          </a>
+                          <a
+                            href={whatsappUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1.5 rounded-full bg-white border border-slate-200 hover:bg-slate-50 text-brand-ink px-4 py-2 text-xs font-semibold transition-colors"
+                          >
+                            Send via WhatsApp
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </a>
+                        </div>
+                      </div>
+                    )}
+
                     {/* Submit */}
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-1">
                       <GlowButton
                         type="submit"
+                        disabled={submitting}
                         trigger="hover"
                         colors={["#4B4AEF", "#8A89FF"]}
                         className={`group !bg-[#1C1D24] !px-7 !py-3.5 text-sm !font-semibold shadow-pill transition-transform duration-200 ${
                           reducedMotion ? "" : "hover:-translate-y-0.5"
                         }`}
                       >
-                        <span>Submit Enquiry</span>
+                        <span>{submitting ? "Sending..." : "Submit Enquiry"}</span>
                         <Send className="w-4 h-4" />
                       </GlowButton>
 
