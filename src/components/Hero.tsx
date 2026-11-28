@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import {
   AnimatePresence,
   motion,
@@ -14,6 +15,7 @@ import {
 import { ArrowRight, Briefcase, ThumbsUp, Users } from "lucide-react";
 import DottedIndiaMap from "@/components/DottedIndiaMap";
 import { FloatingHex3D } from "@/components/BrandMarks";
+import { GlowButton } from "@/components/ui/glow-button";
 import { EASE_OUT_QUINT } from "@/lib/motion";
 
 interface HeroProps {
@@ -44,7 +46,7 @@ const HERO_AUDIENCE_TABS: ReadonlyArray<HeroTabConfig> = [
       "Explore exciting opportunities in India's rapidly growing economy. We connect talented professionals with leading employers across industries.",
     primaryLabel: "Drop your resume",
     secondaryLabel: "Apply for jobs",
-    secondaryHref: "#jobs",
+    secondaryHref: "/candidate-registration",
   },
   {
     id: "hire",
@@ -1043,14 +1045,16 @@ export default function Hero({ onOpenEnquiry, onOpenResume }: HeroProps) {
                 variants={itemVariants}
                 className="mt-9 flex flex-col sm:flex-row items-center justify-center gap-4 w-full sm:w-auto"
               >
-                <button
+                <GlowButton
                   type="button"
+                  trigger="hover"
+                  colors={["#4B4AEF", "#8A89FF"]}
                   onClick={() =>
                     currentTab.id === "careers"
                       ? onOpenResume("General Candidate Registration")
                       : onOpenEnquiry("Hire from India")
                   }
-                  className="group w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-full bg-[#1C1D24] hover:bg-brand-primary px-8 py-4 text-[0.90625rem] font-semibold text-white shadow-[0_14px_28px_-12px_rgba(22,24,34,0.45)] transition-all duration-200 hover:-translate-y-0.5"
+                  className="group w-full sm:w-auto !bg-[#1C1D24] !px-8 !py-4 text-[0.90625rem] !font-semibold shadow-[0_14px_28px_-12px_rgba(22,24,34,0.45)] transition-transform duration-200 hover:-translate-y-0.5"
                 >
                   {currentTab.id === "careers" ? (
                     <ThumbsUp className="w-4 h-4 transition-transform duration-200 group-hover:-rotate-6" />
@@ -1058,19 +1062,19 @@ export default function Hero({ onOpenEnquiry, onOpenResume }: HeroProps) {
                     <Users className="w-4 h-4 transition-transform duration-200 group-hover:scale-105" />
                   )}
                   {currentTab.primaryLabel}
-                </button>
+                </GlowButton>
 
-                <a
+                <Link
                   href={currentTab.secondaryHref}
-                  className="group w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-full bg-white/80 hover:bg-white px-8 py-4 text-[0.90625rem] font-semibold text-brand-ink border border-brand-ink/75 hover:border-brand-primary hover:text-brand-primary transition-all duration-200 hover:-translate-y-0.5"
+                  className="group w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-full bg-white/80 hover:bg-[#1A1A1A] px-8 py-4 text-[0.90625rem] font-semibold text-brand-ink border border-brand-ink/75 hover:border-[#1A1A1A] hover:text-white hover:shadow-md transition-colors duration-200 ease-out"
                 >
                   {currentTab.id === "careers" ? (
-                    <Briefcase className="w-4 h-4 transition-transform duration-200 group-hover:scale-105" />
+                    <Briefcase className="w-4 h-4 transition-[transform,color] duration-200 ease-out group-hover:scale-105 group-hover:text-white" />
                   ) : (
-                    <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+                    <ArrowRight className="w-4 h-4 transition-[transform,color] duration-200 ease-out group-hover:translate-x-0.5 group-hover:text-white" />
                   )}
                   {currentTab.secondaryLabel}
-                </a>
+                </Link>
               </motion.div>
             </motion.div>
           </AnimatePresence>

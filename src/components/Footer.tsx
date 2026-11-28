@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Link from "next/link";
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { Mail, Phone, Send } from "lucide-react";
 import { VirtusHexLogo } from "@/components/BrandMarks";
@@ -29,10 +30,10 @@ const SERVICE_LINKS = [
 ];
 
 const COMPLIANCE_LINKS = [
-  { label: "ILO Fair Guidelines", href: "#compliance" },
-  { label: "Zero-Fee Policy", href: "#compliance" },
-  { label: "GDPR Privacy", href: "#compliance" },
-  { label: "Virtus Advantage", href: "#about" },
+  { label: "ILO Fair Guidelines", href: "/#compliance" },
+  { label: "Zero-Fee Policy", href: "/#compliance" },
+  { label: "GDPR Privacy", href: "/#compliance" },
+  { label: "Virtus Advantage", href: "/about" },
 ];
 
 const SOCIAL_LINKS = ["LinkedIn", "X", "Instagram", "YouTube"];
@@ -179,12 +180,12 @@ export default function Footer({
         {/* Middle Row — Brand & Contact + 4 Navigation Columns */}
         <div className="py-12 sm:py-14 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10">
           <div className="lg:col-span-4">
-            <a href="#home" className="inline-flex items-center gap-2.5">
+            <Link href="/#home" className="inline-flex items-center gap-2.5">
               <VirtusHexLogo className="w-8 h-8" />
               <span className="font-heading text-xl font-bold text-white">
                 {SITE_INFO.name}
               </span>
-            </a>
+            </Link>
 
             <div className="text-[0.84375rem] text-slate-400 leading-relaxed mt-5 space-y-1">
               <p>Siliguri Hub, West Bengal, India</p>
@@ -295,12 +296,12 @@ export default function Footer({
             <ul className="space-y-2.5">
               {COMPLIANCE_LINKS.map((item) => (
                 <li key={item.label}>
-                  <a
+                  <Link
                     href={item.href}
                     className="text-[0.8125rem] text-slate-400 hover:text-white transition-colors duration-200"
                   >
                     {item.label}
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>
