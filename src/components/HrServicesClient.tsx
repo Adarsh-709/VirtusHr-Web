@@ -385,9 +385,13 @@ export default function HrServicesClient() {
                   </div>
 
                   <div className="mt-6 pt-4 border-t border-slate-100">
-                    {title === "Recruitment and Staffing" ? (
+                    {title === "Recruitment and Staffing" || title === "Hire from India" ? (
                       <Link
-                        href="/recruitment-staffing"
+                        href={
+                          title === "Recruitment and Staffing"
+                            ? "/recruitment-staffing"
+                            : "/hire-from-india"
+                        }
                         className="inline-flex items-center gap-1.5 text-[0.84375rem] font-semibold text-brand-ink group-hover:text-brand-primary transition-colors after:absolute after:inset-0"
                       >
                         <span>Learn More</span>
