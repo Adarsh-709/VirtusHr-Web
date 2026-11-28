@@ -14,6 +14,7 @@ import {
 import { ArrowRight, Briefcase, ThumbsUp, Users } from "lucide-react";
 import DottedIndiaMap from "@/components/DottedIndiaMap";
 import { FloatingHex3D } from "@/components/BrandMarks";
+import { GlowButton } from "@/components/ui/glow-button";
 import { EASE_OUT_QUINT } from "@/lib/motion";
 
 interface HeroProps {
@@ -1043,14 +1044,16 @@ export default function Hero({ onOpenEnquiry, onOpenResume }: HeroProps) {
                 variants={itemVariants}
                 className="mt-9 flex flex-col sm:flex-row items-center justify-center gap-4 w-full sm:w-auto"
               >
-                <button
+                <GlowButton
                   type="button"
+                  trigger="hover"
+                  colors={["#4B4AEF", "#8A89FF"]}
                   onClick={() =>
                     currentTab.id === "careers"
                       ? onOpenResume("General Candidate Registration")
                       : onOpenEnquiry("Hire from India")
                   }
-                  className="group w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-full bg-[#1C1D24] hover:bg-brand-primary px-8 py-4 text-[0.90625rem] font-semibold text-white shadow-[0_14px_28px_-12px_rgba(22,24,34,0.45)] transition-all duration-200 hover:-translate-y-0.5"
+                  className="group w-full sm:w-auto !bg-[#1C1D24] !px-8 !py-4 text-[0.90625rem] !font-semibold shadow-[0_14px_28px_-12px_rgba(22,24,34,0.45)] transition-transform duration-200 hover:-translate-y-0.5"
                 >
                   {currentTab.id === "careers" ? (
                     <ThumbsUp className="w-4 h-4 transition-transform duration-200 group-hover:-rotate-6" />
@@ -1058,7 +1061,7 @@ export default function Hero({ onOpenEnquiry, onOpenResume }: HeroProps) {
                     <Users className="w-4 h-4 transition-transform duration-200 group-hover:scale-105" />
                   )}
                   {currentTab.primaryLabel}
-                </button>
+                </GlowButton>
 
                 <a
                   href={currentTab.secondaryHref}
