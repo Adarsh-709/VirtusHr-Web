@@ -21,6 +21,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
+import CandidateCommitmentSections from "@/components/CandidateCommitmentSections";
 import EnquiryModal from "@/components/EnquiryModal";
 import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
@@ -805,14 +806,14 @@ export default function CandidateRegistrationClient() {
 
       <main className="relative z-10 bg-[#F8F9FC]">
         {/* Editorial Hero Header */}
-        <section className="relative overflow-hidden bg-[#F8F9FC] pt-[120px] sm:pt-[136px] pb-[40px]">
+        <section className="relative overflow-hidden bg-[#F8F9FC] pt-[104px] sm:pt-[118px] pb-[28px]">
           {/* Subtle Airy Radial Indigo Wash */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_-10%,rgba(75,74,239,0.10),transparent_70%)]"
           />
 
-          <div className="relative z-10 max-w-[1280px] mx-auto px-[24px] lg:px-[40px]">
+          <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-[24px]">
               {/* Left Column */}
               <div>
@@ -856,7 +857,7 @@ export default function CandidateRegistrationClient() {
         {/* Full-Width Clean Split-Panel Multi-Step Wizard */}
         <section
           aria-label="Candidate registration application wizard"
-          className="max-w-[1280px] mx-auto px-[24px] lg:px-[40px] pb-[80px]"
+          className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10 lg:pb-12"
         >
           <div className="w-full bg-white rounded-[24px] border border-[#E5E8F2] shadow-[0_24px_70px_-24px_rgba(22,24,42,0.12)] overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[580px]">
             {/* Left Royal-Indigo Stepper Rail */}
@@ -1899,6 +1900,8 @@ export default function CandidateRegistrationClient() {
             </div>
           </div>
         </section>
+
+        <CandidateCommitmentSections />
       </main>
 
       {/* Curtain Reveal Footer matching ContactClient & AboutClient */}
