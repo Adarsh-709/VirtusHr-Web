@@ -29,16 +29,26 @@ ALTER TABLE public.candidates
   ADD COLUMN IF NOT EXISTS created_at timestamptz NOT NULL DEFAULT timezone('utc', now()),
   ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT timezone('utc', now());
 
--- Normalize existing emails to lowercase before enforcing lower(email) uniqueness.
-UPDATE public.candidates AS c
-SET email = lower(trim(c.email))
-WHERE c.email <> lower(trim(c.email))
-  AND NOT EXISTS (
-    SELECT 1
-    FROM public.candidates AS other
-    WHERE other.id <> c.id
-      AND lower(trim(other.email)) = lower(trim(c.email))
-  );
+-- Deduplicate any existing rows that share lower(trim(email)), keeping the newest row.
+WITH ranked AS (
+  SELECT
+    id,
+    ROW_NUMBER() OVER (
+      PARTITION BY lower(trim(email))
+      ORDER BY updated_at DESC NULLS LAST, created_at DESC NULLS LAST, id DESC
+    ) AS rn
+  FROM public.candidates
+  WHERE email IS NOT NULL
+)
+DELETE FROM public.candidates AS c
+USING ranked
+WHERE c.id = ranked.id
+  AND ranked.rn > 1;
+
+-- Normalize all remaining emails to lowercase trimmed form before enforcing lower(email) uniqueness.
+UPDATE public.candidates
+SET email = lower(trim(email))
+WHERE email <> lower(trim(email));
 
 -- Enforce case-insensitive email uniqueness for deduplicated candidate profiles,
 -- plus a btree index on normalized `email` for exact-equality lookups.
