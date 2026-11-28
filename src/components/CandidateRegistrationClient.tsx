@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { MotionConfig } from "framer-motion";
 import {
+  AlertCircle,
   ArrowLeft,
   ArrowRight,
   Briefcase,
@@ -12,6 +13,7 @@ import {
   Clock,
   FileText,
   GraduationCap,
+  Loader2,
   Lock,
   MapPin,
   ShieldCheck,
@@ -24,6 +26,8 @@ import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
 import ResumeModal from "@/components/ResumeModal";
 import ScrollProgressIndicator from "@/components/ScrollProgressIndicator";
+import { submitCandidateRegistrationAction } from "@/lib/actions/publicFormActions";
+import { createClient } from "@/lib/supabase/client";
 
 type ExperienceType = "experienced" | "fresher";
 
@@ -113,6 +117,39 @@ const PROGRESS_META: Record<number, { pct: number; caption: string }> = {
 
 const MAX_RESUME_BYTES = 5 * 1024 * 1024;
 const ALLOWED_EXTENSIONS = new Set(["pdf", "doc", "docx"]);
+const ALLOWED_MIME_TYPES = new Set([
+  "application/pdf",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+]);
+
+function isSupportedResumeFile(file: File): { valid: boolean; message?: string } {
+  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+  if (
+    !ALLOWED_EXTENSIONS.has(ext) ||
+    (file.type && !ALLOWED_MIME_TYPES.has(file.type))
+  ) {
+    return {
+      valid: false,
+      message: "Please upload a PDF, DOC, or DOCX document.",
+    };
+  }
+  if (file.size > MAX_RESUME_BYTES) {
+    return {
+      valid: false,
+      message: "File exceeds the 5 MB size limit.",
+    };
+  }
+  return { valid: true };
+}
+
+function sanitizeStorageFileName(fileName: string): string {
+  const sanitized = fileName
+    .trim()
+    .replace(/[^a-zA-Z0-9._-]+/g, "-")
+    .replace(/-+/g, "-");
+  return sanitized || "resume.pdf";
+}
 
 interface FormState {
   fullName: string;
@@ -184,7 +221,13 @@ export default function CandidateRegistrationClient() {
   const [skillInput, setSkillInput] = useState("");
   const [errors, setErrors] = useState<FieldErrors>({});
   const [dragActive, setDragActive] = useState(false);
+  const [submitStage, setSubmitStage] = useState<
+    "idle" | "uploading" | "saving"
+  >("idle");
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
+
+  const isSubmitting = submitStage !== "idle";
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -286,22 +329,16 @@ export default function CandidateRegistrationClient() {
 
   const validateAndAttachResume = (file: File | null) => {
     if (!file) return;
-    const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
-    if (!ALLOWED_EXTENSIONS.has(ext)) {
+    const validation = isSupportedResumeFile(file);
+    if (!validation.valid) {
       setErrors((prev) => ({
         ...prev,
-        resumeFile: "Please upload a PDF, DOC, or DOCX document.",
-      }));
-      return;
-    }
-    if (file.size > MAX_RESUME_BYTES) {
-      setErrors((prev) => ({
-        ...prev,
-        resumeFile: "File exceeds the 5 MB size limit.",
+        resumeFile: validation.message,
       }));
       return;
     }
     clearError("resumeFile");
+    setSubmitError(null);
     setForm((prev) => ({ ...prev, resumeFile: file }));
   };
 
@@ -376,7 +413,9 @@ export default function CandidateRegistrationClient() {
     return Object.keys(nextErrors).length === 0;
   };
 
-  const handleNext = () => {
+  const handleNext = async () => {
+    if (isSubmitting) return;
+
     let skillsForValidation = form.keySkills;
     if (step === 2 && skillInput.trim()) {
       skillsForValidation = commitSkillTokens(skillInput, form.keySkills);
@@ -391,22 +430,112 @@ export default function CandidateRegistrationClient() {
       setStep(nextStep);
       setHighestVisitedStep((prev) => Math.max(prev, nextStep));
       setErrors({});
-    } else {
+      setSubmitError(null);
+      return;
+    }
+
+    setSubmitError(null);
+
+    try {
+      let resumeFileName: string | null = null;
+      let resumeUrl: string | null = null;
+
+      if (form.resumeFile) {
+        const validation = isSupportedResumeFile(form.resumeFile);
+        if (!validation.valid) {
+          setSubmitError(
+            validation.message ?? "Invalid resume file selected."
+          );
+          return;
+        }
+
+        setSubmitStage("uploading");
+        const supabase = createClient();
+        const sanitizedFileName = sanitizeStorageFileName(form.resumeFile.name);
+        const filePath = `resumes/${Date.now()}-${crypto.randomUUID()}-${sanitizedFileName}`;
+
+        const { error: uploadError } = await supabase.storage
+          .from("documents")
+          .upload(filePath, form.resumeFile, { upsert: false });
+
+        if (uploadError) {
+          console.error(
+            "[CandidateRegistration] Resume upload error:",
+            uploadError.message
+          );
+          setSubmitError(
+            "Unable to upload your resume file. Please verify the file and try again."
+          );
+          return;
+        }
+
+        const { data: urlData } = supabase.storage
+          .from("documents")
+          .getPublicUrl(filePath);
+
+        resumeFileName = form.resumeFile.name;
+        resumeUrl = urlData.publicUrl;
+      }
+
+      setSubmitStage("saving");
+
+      const resolvedTotalExperience =
+        form.experienceType === "fresher"
+          ? "Fresher (0 Years)"
+          : form.totalExperience;
+      const resolvedIndustry =
+        form.experienceType === "fresher"
+          ? "Fresher / Entry-Level"
+          : form.industry;
+
+      const result = await submitCandidateRegistrationAction({
+        fullName: form.fullName,
+        email: form.email,
+        phone: form.phone,
+        currentCityState: form.currentCityState,
+        nationality: form.nationality,
+        highestQualification: form.highestQualification,
+        totalExperience: resolvedTotalExperience,
+        currentJobTitle: form.currentJobTitle,
+        industry: resolvedIndustry,
+        keySkills: skillsForValidation,
+        preferredIndustry: form.preferredIndustry,
+        availability: form.availability,
+        resumeFileName,
+        resumeUrl,
+        consentConfirmed: form.consentConfirmed,
+      });
+
+      if (!result.success) {
+        setSubmitError(result.error);
+        return;
+      }
+
+      setSubmitError(null);
       setSubmitted(true);
+    } catch (err) {
+      console.error("[CandidateRegistration] Submission exception:", err);
+      setSubmitError(
+        "Unable to submit registration right now. Please try again."
+      );
+    } finally {
+      setSubmitStage("idle");
     }
   };
 
   const handlePrevious = () => {
-    if (step <= 1) return;
+    if (step <= 1 || isSubmitting) return;
     setErrors({});
+    setSubmitError(null);
     setStep((prev) => prev - 1);
   };
 
   const handleJumpToStep = (targetStep: number) => {
-    if (submitted) return;
+    if (submitted || isSubmitting) return;
     if (targetStep < step || targetStep <= highestVisitedStep) {
       if (targetStep > step && !validateStep(step)) return;
       setErrors({});
+      setSubmitError(null);
       setStep(targetStep);
     }
   };
@@ -415,6 +544,8 @@ export default function CandidateRegistrationClient() {
     setForm(INITIAL_FORM_STATE);
     setSkillInput("");
     setErrors({});
+    setSubmitStage("idle");
+    setSubmitError(null);
     setStep(1);
     setHighestVisitedStep(1);
     setSubmitted(false);
@@ -1326,6 +1457,7 @@ export default function CandidateRegistrationClient() {
                                 </div>
                                 <button
                                   type="button"
+                                  disabled={isSubmitting}
                                   onClick={() => {
                                     setForm((prev) => ({
                                       ...prev,
@@ -1334,7 +1466,7 @@ export default function CandidateRegistrationClient() {
                                     clearError("resumeFile");
                                   }}
                                   aria-label="Remove selected resume"
-                                  className="p-[8px] rounded-lg text-[#8E95AA] hover:text-red-600 hover:bg-white transition-colors shrink-0"
+                                  className="p-[8px] rounded-lg text-[#8E95AA] hover:text-red-600 hover:bg-white disabled:opacity-40 transition-colors shrink-0"
                                 >
                                   <X className="w-[16px] h-[16px]" />
                                 </button>
@@ -1342,20 +1474,23 @@ export default function CandidateRegistrationClient() {
                             ) : (
                               <button
                                 type="button"
+                                disabled={isSubmitting}
                                 onClick={() => fileInputRef.current?.click()}
                                 onDragOver={(e) => {
+                                  if (isSubmitting) return;
                                   e.preventDefault();
                                   setDragActive(true);
                                 }}
                                 onDragLeave={() => setDragActive(false)}
                                 onDrop={(e) => {
+                                  if (isSubmitting) return;
                                   e.preventDefault();
                                   setDragActive(false);
                                   const dropped =
                                     e.dataTransfer.files?.[0] ?? null;
                                   validateAndAttachResume(dropped);
                                 }}
-                                className={`w-full rounded-2xl border-2 border-dashed px-[24px] py-[32px] text-center transition-all cursor-pointer ${
+                                className={`w-full rounded-2xl border-2 border-dashed px-[24px] py-[32px] text-center transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
                                   errors.resumeFile
                                     ? "border-red-400 bg-red-50/30"
                                     : dragActive
@@ -1399,6 +1534,7 @@ export default function CandidateRegistrationClient() {
                             >
                               <input
                                 type="checkbox"
+                                disabled={isSubmitting}
                                 checked={form.consentConfirmed}
                                 onChange={(e) => {
                                   setForm((prev) => ({
@@ -1407,7 +1543,7 @@ export default function CandidateRegistrationClient() {
                                   }));
                                   clearError("consentConfirmed");
                                 }}
-                                className="mt-[2px] w-[17px] h-[17px] rounded border-[#D4D8E4] text-[#4B4AEF] focus:ring-[#4B4AEF]/25 shrink-0 accent-[#4B4AEF]"
+                                className="mt-[2px] w-[17px] h-[17px] rounded border-[#D4D8E4] text-[#4B4AEF] focus:ring-[#4B4AEF]/25 shrink-0 accent-[#4B4AEF] disabled:opacity-60"
                               />
                               <span className="text-[13px] leading-relaxed text-[#525874]">
                                 I confirm the information provided is accurate
@@ -1426,6 +1562,17 @@ export default function CandidateRegistrationClient() {
                     </div>
                   </div>
 
+                  {/* Submission Error Banner */}
+                  {submitError && step === 4 && (
+                    <div
+                      role="alert"
+                      className="mx-[28px] sm:mx-[48px] mb-[20px] flex items-start gap-[10px] rounded-xl bg-red-50 border border-red-200/80 px-[16px] py-[12px] text-[13px] text-red-700"
+                    >
+                      <AlertCircle className="w-[16px] h-[16px] shrink-0 mt-[2px]" />
+                      <span>{submitError}</span>
+                    </div>
+                  )}
+
                   {/* Bottom Action Footer */}
                   <div className="px-[28px] sm:px-[48px] py-[22px] bg-[#FAFBFD] border-t border-[#EEF0F6] flex flex-col sm:flex-row items-center justify-between gap-[16px]">
                     <div className="flex items-center gap-[12px]">
@@ -1443,7 +1590,7 @@ export default function CandidateRegistrationClient() {
                     <div className="flex items-center gap-[10px] w-full sm:w-auto justify-end">
                       <button
                         type="button"
-                        disabled={step === 1}
+                        disabled={step === 1 || isSubmitting}
                         onClick={handlePrevious}
                         className="inline-flex items-center justify-center gap-[6px] rounded-xl border border-[#D4D8E6] bg-white hover:border-[#4B4AEF] hover:text-[#4B4AEF] text-[#4A5068] disabled:opacity-45 disabled:hover:border-[#D4D8E6] disabled:hover:text-[#4A5068] disabled:cursor-not-allowed px-[20px] py-[10px] text-[13.5px] font-semibold transition-all"
                       >
@@ -1453,13 +1600,28 @@ export default function CandidateRegistrationClient() {
 
                       <button
                         type="button"
-                        onClick={handleNext}
-                        className="inline-flex items-center justify-center gap-[6px] rounded-xl bg-[#4B4AEF] hover:bg-[#3D3CE0] text-white px-[28px] py-[10px] text-[13.5px] font-semibold shadow-[0_8px_20px_-6px_rgba(75,74,239,0.5)] transition-all cursor-pointer"
+                        disabled={isSubmitting}
+                        onClick={() => void handleNext()}
+                        className="inline-flex items-center justify-center gap-[6px] rounded-xl bg-[#4B4AEF] hover:bg-[#3D3CE0] disabled:opacity-75 disabled:cursor-not-allowed text-white px-[28px] py-[10px] text-[13.5px] font-semibold shadow-[0_8px_20px_-6px_rgba(75,74,239,0.5)] transition-all cursor-pointer"
                       >
-                        <span>
-                          {step === 4 ? "Submit Profile" : "Continue"}
-                        </span>
-                        <ArrowRight className="w-[14px] h-[14px]" />
+                        {submitStage === "uploading" ? (
+                          <>
+                            <Loader2 className="w-[14px] h-[14px] animate-spin" />
+                            <span>Uploading resume...</span>
+                          </>
+                        ) : submitStage === "saving" ? (
+                          <>
+                            <Loader2 className="w-[14px] h-[14px] animate-spin" />
+                            <span>Submitting profile...</span>
+                          </>
+                        ) : (
+                          <>
+                            <span>
+                              {step === 4 ? "Submit Profile" : "Continue"}
+                            </span>
+                            <ArrowRight className="w-[14px] h-[14px]" />
+                          </>
+                        )}
                       </button>
                     </div>
                   </div>
