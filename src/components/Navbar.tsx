@@ -21,6 +21,7 @@ interface NavbarProps {
 
 const HR_SERVICES_MENU = [
   { label: "HR Services Overview", href: "/hr-services" as const },
+  { label: "HR Consulting", href: "/hr-consulting" as const },
   { label: "Recruitment & Staffing", href: "/recruitment-staffing" as const },
   { label: "Hire from India", href: "/hire-from-india" as const },
   { label: "RPO Services", href: "/rpo-services" as const },
@@ -132,6 +133,7 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
             const isServices = link.href === "/hr-services";
             const isServicesRoute =
               pathname === "/hr-services" ||
+              pathname === "/hr-consulting" ||
               pathname === "/recruitment-staffing" ||
               pathname === "/hire-from-india" ||
               pathname === "/rpo-services";
