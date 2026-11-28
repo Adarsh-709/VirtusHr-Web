@@ -19,48 +19,83 @@ interface NavbarProps {
   onOpenEnquiry: (defaultService?: string) => void;
 }
 
-const HR_SERVICES_MENU = [
-  { label: "HR Services Overview", href: "/hr-services" as const },
-  { label: "Recruitment & Staffing", href: "/recruitment-staffing" as const },
-  { label: "Hire from India", href: "/hire-from-india" as const },
-  { label: "RPO Services", href: "/rpo-services" as const },
-  { label: "Employer Enquiry", service: "Recruitment & Staffing" },
-];
+type DropdownKey = "/hr-consulting" | "/hr-services";
+
+interface DropdownItem {
+  label: string;
+  href?: string;
+  service?: string;
+}
+
+const DROPDOWN_MENUS: Record<DropdownKey, DropdownItem[]> = {
+  "/hr-consulting": [
+    { label: "HR Consulting Overview", href: "/hr-consulting" },
+    { label: "HR Strategy & Advisory", href: "/hr-consulting#hr-strategy" },
+    { label: "Organizational Design", href: "/hr-consulting#org-design" },
+    { label: "Performance Management", href: "/hr-consulting#performance-management" },
+    { label: "Policy & Compliance Advisory", href: "/hr-consulting#policy-compliance" },
+    { label: "Employee Lifecycle Consulting", href: "/hr-consulting#employee-lifecycle" },
+    { label: "Training & Learning Solutions", href: "/hr-consulting#training-learning" },
+    { label: "Leadership Development & Coaching", href: "/hr-consulting#leadership-coaching" },
+    { label: "Compensation Restructuring", href: "/hr-consulting#compensation-restructuring" },
+    { label: "Total Rewards Design", href: "/hr-consulting#total-rewards" },
+    { label: "ESOP Design & Advisory", href: "/hr-consulting#esop-design" },
+    { label: "HR Technology & Automation Advisory", href: "/hr-consulting#hr-tech" },
+    { label: "Payroll & Compliance Outsourcing", href: "/hr-consulting#payroll-compliance" },
+  ],
+  "/hr-services": [
+    { label: "HR Services Overview", href: "/hr-services" },
+    { label: "Recruitment & Staffing", href: "/recruitment-staffing" },
+    { label: "Hire from India", href: "/hire-from-india" },
+    { label: "RPO Services", href: "/rpo-services" },
+    { label: "Employer Enquiry", service: "Recruitment & Staffing" },
+  ],
+};
+
+const SERVICES_ROUTES = new Set([
+  "/hr-services",
+  "/recruitment-staffing",
+  "/hire-from-india",
+  "/rpo-services",
+]);
+
+function isDropdownKey(href: string): href is DropdownKey {
+  return href === "/hr-consulting" || href === "/hr-services";
+}
 
 export default function Navbar({ onOpenEnquiry }: NavbarProps) {
   const [scrolled, setScrolled] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [servicesOpen, setServicesOpen] = useState(false);
-  const [mobileServicesOpen, setMobileServicesOpen] = useState(false);
-  const servicesMenuRef = useRef<HTMLDivElement>(null);
-  const servicesButtonRef = useRef<HTMLButtonElement>(null);
+  const [openDropdown, setOpenDropdown] = useState<DropdownKey | null>(null);
+  const [mobileDropdown, setMobileDropdown] = useState<DropdownKey | null>(null);
+  const dropdownRefs = useRef<Partial<Record<DropdownKey, HTMLDivElement | null>>>({});
+  const buttonRefs = useRef<Partial<Record<DropdownKey, HTMLButtonElement | null>>>({});
   const pathname = usePathname();
   const reducedMotion = Boolean(useReducedMotion());
   const { scrollY } = useScroll();
 
   useEffect(() => {
-    setServicesOpen(false);
+    setOpenDropdown(null);
     setMobileOpen(false);
-    setMobileServicesOpen(false);
+    setMobileDropdown(null);
   }, [pathname]);
 
   useEffect(() => {
-    if (!servicesOpen) return;
+    if (!openDropdown) return;
 
     const handlePointerDown = (e: PointerEvent) => {
-      if (
-        servicesMenuRef.current &&
-        !servicesMenuRef.current.contains(e.target as Node)
-      ) {
-        setServicesOpen(false);
+      const container = dropdownRefs.current[openDropdown];
+      if (container && !container.contains(e.target as Node)) {
+        setOpenDropdown(null);
       }
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        setServicesOpen(false);
-        servicesButtonRef.current?.focus();
+        const activeKey = openDropdown;
+        setOpenDropdown(null);
+        buttonRefs.current[activeKey]?.focus();
       }
     };
 
@@ -70,7 +105,7 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
       document.removeEventListener("pointerdown", handlePointerDown);
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [servicesOpen]);
+  }, [openDropdown]);
 
   useMotionValueEvent(scrollY, "change", (latest) => {
     if (mobileOpen) {
@@ -90,7 +125,7 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
       const delta = latest - prev;
       if (delta > 6) {
         setHidden(true);
-        setServicesOpen(false);
+        setOpenDropdown(null);
       } else if (delta < -4) {
         setHidden(false);
       }
@@ -129,32 +164,41 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
           className="hidden lg:flex items-center justify-center gap-5 xl:gap-7 text-[0.90625rem] font-medium text-brand-ink/80"
         >
           {NAV_LINKS.map((link, idx) => {
-            const isServices = link.href === "/hr-services";
-            const isServicesRoute =
-              pathname === "/hr-services" ||
-              pathname === "/recruitment-staffing" ||
-              pathname === "/hire-from-india" ||
-              pathname === "/rpo-services";
             const isActive =
               (link.href === "/about" && pathname === "/about") ||
               (link.href === "/hr-consulting" && pathname === "/hr-consulting") ||
-              (isServices && isServicesRoute) ||
+              (link.href === "/hr-services" && SERVICES_ROUTES.has(pathname)) ||
               (link.href === "/industries" && pathname === "/industries") ||
               (link.href === "/resources" && pathname === "/resources") ||
               (link.href === "/contact" && pathname === "/contact") ||
               (idx === 0 && pathname === "/");
 
-            if (isServices) {
+            if (isDropdownKey(link.href)) {
+              const key = link.href;
+              const isOpen = openDropdown === key;
+              const items = DROPDOWN_MENUS[key];
+              const menuWidth = key === "/hr-consulting" ? "w-72" : "w-60";
+
               return (
-                <div key={link.href} ref={servicesMenuRef} className="relative">
+                <div
+                  key={link.href}
+                  ref={(el) => {
+                    dropdownRefs.current[key] = el;
+                  }}
+                  className="relative"
+                >
                   <button
-                    ref={servicesButtonRef}
+                    ref={(el) => {
+                      buttonRefs.current[key] = el;
+                    }}
                     type="button"
-                    aria-expanded={servicesOpen}
+                    aria-expanded={isOpen}
                     aria-haspopup="menu"
-                    onClick={() => setServicesOpen((prev) => !prev)}
+                    onClick={() =>
+                      setOpenDropdown((prev) => (prev === key ? null : key))
+                    }
                     className={`inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1 transition-colors duration-200 hover:text-brand-primary ${
-                      isActive || servicesOpen
+                      isActive || isOpen
                         ? "text-brand-primary font-semibold bg-brand-primarySoft/60"
                         : "text-brand-ink"
                     }`}
@@ -162,13 +206,13 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
                     <span>{link.label}</span>
                     <ChevronDown
                       className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                        servicesOpen ? "rotate-180" : ""
+                        isOpen ? "rotate-180" : ""
                       }`}
                     />
                   </button>
 
                   <AnimatePresence>
-                    {servicesOpen && (
+                    {isOpen && (
                       <motion.div
                         role="menu"
                         initial={{ opacity: 0, y: 8, scale: 0.98 }}
@@ -179,15 +223,15 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
                             ? { duration: 0 }
                             : { duration: 0.18, ease: EASE_OUT_QUINT }
                         }
-                        className="absolute left-1/2 -translate-x-1/2 top-full mt-3 w-60 rounded-2xl bg-white border border-slate-200/80 shadow-[0_18px_40px_-12px_rgba(22,24,34,0.16)] p-2 z-50"
+                        className={`absolute left-1/2 -translate-x-1/2 top-full mt-3 ${menuWidth} max-h-[calc(100vh-6rem)] overflow-y-auto rounded-2xl bg-white border border-slate-200/80 shadow-[0_18px_40px_-12px_rgba(22,24,34,0.16)] p-2 z-50`}
                       >
-                        {HR_SERVICES_MENU.map((item) =>
+                        {items.map((item) =>
                           item.href ? (
                             <Link
                               key={item.label}
                               role="menuitem"
                               href={item.href}
-                              onClick={() => setServicesOpen(false)}
+                              onClick={() => setOpenDropdown(null)}
                               className={`block rounded-xl px-3.5 py-2.5 text-[0.84375rem] transition-colors ${
                                 pathname === item.href
                                   ? "bg-brand-primarySoft text-brand-primary font-semibold"
@@ -202,7 +246,7 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
                               role="menuitem"
                               type="button"
                               onClick={() => {
-                                setServicesOpen(false);
+                                setOpenDropdown(null);
                                 onOpenEnquiry(item.service);
                               }}
                               className="w-full text-left block rounded-xl px-3.5 py-2.5 text-[0.84375rem] font-medium text-brand-inkMuted hover:bg-brand-surface hover:text-brand-primary transition-colors"
@@ -266,26 +310,32 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
           >
             <div className="flex flex-col gap-1">
               {NAV_LINKS.map((link) => {
-                if (link.href === "/hr-services") {
+                if (isDropdownKey(link.href)) {
+                  const key = link.href;
+                  const isExpanded = mobileDropdown === key;
+                  const items = DROPDOWN_MENUS[key];
+
                   return (
                     <div key={link.href} className="flex flex-col">
                       <button
                         type="button"
-                        aria-expanded={mobileServicesOpen}
-                        onClick={() => setMobileServicesOpen((prev) => !prev)}
+                        aria-expanded={isExpanded}
+                        onClick={() =>
+                          setMobileDropdown((prev) => (prev === key ? null : key))
+                        }
                         className="flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-700 hover:bg-brand-primarySoft hover:text-brand-primary transition-colors"
                       >
                         <span>{link.label}</span>
                         <ChevronDown
                           className={`w-4 h-4 transition-transform duration-200 ${
-                            mobileServicesOpen ? "rotate-180" : ""
+                            isExpanded ? "rotate-180" : ""
                           }`}
                         />
                       </button>
 
-                      {mobileServicesOpen && (
+                      {isExpanded && (
                         <div className="ml-3 pl-3 border-l border-slate-200 flex flex-col gap-1 my-1">
-                          {HR_SERVICES_MENU.map((item) =>
+                          {items.map((item) =>
                             item.href ? (
                               <Link
                                 key={item.label}
@@ -327,13 +377,14 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
                 );
               })}
             </div>
+
             <button
               type="button"
               onClick={() => {
                 setMobileOpen(false);
                 onOpenEnquiry("Recruitment & Staffing");
               }}
-              className="mt-4 w-full inline-flex items-center justify-center gap-2 rounded-full bg-brand-primary py-3 text-sm font-semibold text-white"
+              className="mt-4 w-full inline-flex items-center justify-center gap-2 rounded-full bg-brand-primary text-white px-5 py-3 text-sm font-semibold"
             >
               <Briefcase className="w-4 h-4" />
               Hire a talent

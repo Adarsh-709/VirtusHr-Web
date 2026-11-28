@@ -74,6 +74,7 @@ const APPROACH_PILLARS = [
 
 const CONSULTING_AREAS = [
   {
+    id: "hr-strategy",
     title: "HR Strategy and Advisory",
     text: "Strategic HR planning aligned with business goals. Workforce planning, talent strategy, and organizational transformation advisory.",
     service: "HR Consulting",
@@ -81,6 +82,7 @@ const CONSULTING_AREAS = [
     Icon: Compass,
   },
   {
+    id: "area-org-design",
     title: "Organizational Design",
     text: "Structure optimization, role clarity, reporting relationships, and organizational effectiveness frameworks.",
     service: "Organizational Design & ESOP",
@@ -88,6 +90,7 @@ const CONSULTING_AREAS = [
     Icon: Network,
   },
   {
+    id: "area-performance",
     title: "Performance Management",
     text: "Performance frameworks, goal-setting systems, evaluation processes, and performance improvement strategies.",
     service: "HR Consulting",
@@ -95,6 +98,7 @@ const CONSULTING_AREAS = [
     Icon: Activity,
   },
   {
+    id: "area-policy",
     title: "Policy and Compliance Advisory",
     text: "HR policy development, compliance frameworks, statutory alignment, and best practice implementation.",
     service: "Policy & Compliance",
@@ -102,6 +106,7 @@ const CONSULTING_AREAS = [
     Icon: ShieldCheck,
   },
   {
+    id: "employee-lifecycle",
     title: "Employee Lifecycle Consulting",
     text: "End-to-end employee experience design from onboarding to exit, engagement strategies, and retention frameworks.",
     service: "HR Consulting",
@@ -585,11 +590,12 @@ export default function HrConsultingClient() {
               viewport={VIEWPORT_ONCE}
               className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
             >
-              {CONSULTING_AREAS.map(({ title, text, targetId, Icon }) => (
+              {CONSULTING_AREAS.map(({ id, title, text, targetId, Icon }) => (
                 <motion.article
                   key={title}
+                  id={id}
                   variants={cardItemVariant}
-                  className="rounded-[24px] bg-white border border-slate-200/75 p-7 flex flex-col justify-between transition-all duration-300 hover:border-brand-primary/30 hover:shadow-[0_14px_34px_rgba(22,24,34,0.06)]"
+                  className="scroll-mt-24 rounded-[24px] bg-white border border-slate-200/75 p-7 flex flex-col justify-between transition-all duration-300 hover:border-brand-primary/30 hover:shadow-[0_14px_34px_rgba(22,24,34,0.06)]"
                 >
                   <div>
                     <div className="w-11 h-11 rounded-2xl bg-brand-primarySoft flex items-center justify-center">
