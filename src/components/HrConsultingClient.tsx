@@ -610,9 +610,13 @@ export default function HrConsultingClient() {
                   </div>
 
                   <div className="mt-6 pt-4 border-t border-slate-100">
-                    {id === "hr-strategy" ? (
+                    {id === "hr-strategy" || id === "area-org-design" ? (
                       <Link
-                        href="/hr-strategy-advisory"
+                        href={
+                          id === "hr-strategy"
+                            ? "/hr-strategy-advisory"
+                            : "/organizational-design"
+                        }
                         className="inline-flex items-center gap-1.5 text-[0.875rem] font-semibold text-brand-primary hover:gap-2.5 transition-all duration-200"
                       >
                         Learn More
