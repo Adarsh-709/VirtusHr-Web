@@ -590,8 +590,19 @@ export default function AboutClient() {
                   }`}
                 >
                   <div>
-                    <div className="w-11 h-11 rounded-2xl bg-brand-primarySoft flex items-center justify-center">
-                      <Icon className="w-5 h-5 text-brand-primary" strokeWidth={2} />
+                    <div className="relative inline-flex">
+                      <span
+                        aria-hidden="true"
+                        className={`pointer-events-none absolute -inset-1.5 rounded-2xl bg-brand-primary/25 blur-md opacity-75 transition-all duration-300 group-hover:opacity-100 ${
+                          reducedMotion ? "" : "group-hover:scale-110"
+                        }`}
+                      />
+                      <div className="relative w-11 h-11 rounded-2xl bg-brand-primarySoft ring-1 ring-brand-primary/20 shadow-[0_0_20px_-2px_rgba(75,74,239,0.35)] group-hover:ring-brand-primary/45 group-hover:shadow-[0_0_28px_2px_rgba(75,74,239,0.5)] flex items-center justify-center transition-all duration-300">
+                        <Icon
+                          className="w-5 h-5 text-brand-primary drop-shadow-[0_0_8px_rgba(75,74,239,0.45)]"
+                          strokeWidth={2}
+                        />
+                      </div>
                     </div>
                     <h3 className="mt-5 font-heading text-[1.25rem] font-bold tracking-[-0.02em] text-brand-ink">
                       {title}
