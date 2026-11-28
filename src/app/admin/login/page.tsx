@@ -1,11 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useActionState, useState } from "react";
 import Link from "next/link";
-import { Eye, EyeOff, Info } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
+import { loginAction } from "@/lib/actions/authActions";
 
 /** Crisp pure-white hexagonal star lockup matching VirtusHexLogo geometry on indigo canvas. */
-function VirtusWhiteHexMark({ className = "w-[34px] h-[34px]" }: { className?: string }) {
+function VirtusWhiteHexMark({
+  className = "w-[34px] h-[34px]",
+}: {
+  className?: string;
+}) {
   return (
     <svg
       viewBox="0 0 40 40"
@@ -38,16 +43,11 @@ function VirtusWhiteHexMark({ className = "w-[34px] h-[34px]" }: { className?: s
 }
 
 export default function AdminLoginPage() {
+  const [state, formAction, isPending] = useActionState(loginAction, null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showForgotNote, setShowForgotNote] = useState(false);
-  const [submitMessage, setSubmitMessage] = useState<string | null>(null);
-
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setSubmitMessage("Authentication will be connected in the next step.");
-  };
 
   return (
     <main className="min-h-screen w-full flex items-center justify-center px-[24px] py-[36px] bg-[linear-gradient(135deg,#4B4AEF_0%,#5B5CF0_48%,#869AF8_100%)] relative overflow-hidden">
@@ -98,21 +98,19 @@ export default function AdminLoginPage() {
               </p>
             </div>
 
-            <form onSubmit={handleSubmit} className="mt-[32px] space-y-[15px]">
+            <form action={formAction} className="mt-[32px] space-y-[15px]">
               <div>
                 <label htmlFor="admin-email" className="sr-only">
                   Email address
                 </label>
                 <input
                   id="admin-email"
+                  name="email"
                   type="email"
                   required
                   autoComplete="email"
                   value={email}
-                  onChange={(e) => {
-                    setEmail(e.target.value);
-                    if (submitMessage) setSubmitMessage(null);
-                  }}
+                  onChange={(e) => setEmail(e.target.value)}
                   placeholder="Email address"
                   className="w-full rounded-full border border-[#DDE1EC] bg-white px-[20px] py-[13px] text-[14px] text-[#161822] placeholder:text-[#9AA0B5] focus:border-[#4B4AEF] focus:ring-2 focus:ring-[#4B4AEF]/15 outline-none transition-all"
                 />
@@ -124,14 +122,12 @@ export default function AdminLoginPage() {
                 </label>
                 <input
                   id="admin-password"
+                  name="password"
                   type={showPassword ? "text" : "password"}
                   required
                   autoComplete="current-password"
                   value={password}
-                  onChange={(e) => {
-                    setPassword(e.target.value);
-                    if (submitMessage) setSubmitMessage(null);
-                  }}
+                  onChange={(e) => setPassword(e.target.value)}
                   placeholder="Password"
                   className="w-full rounded-full border border-[#DDE1EC] bg-white pl-[20px] pr-[46px] py-[13px] text-[14px] text-[#161822] placeholder:text-[#9AA0B5] focus:border-[#4B4AEF] focus:ring-2 focus:ring-[#4B4AEF]/15 outline-none transition-all"
                 />
@@ -164,22 +160,22 @@ export default function AdminLoginPage() {
                 )}
               </div>
 
-              <button
-                type="submit"
-                className="w-full rounded-full bg-[#4B4AEF] hover:bg-[#3F3EE0] text-white text-[14.5px] font-semibold py-[13.5px] mt-[6px] shadow-[0_10px_24px_-8px_rgba(75,74,239,0.55)] transition-all cursor-pointer"
-              >
-                Login
-              </button>
-
-              {submitMessage && (
+              {state?.error && (
                 <div
-                  role="status"
-                  className="flex items-start gap-[8px] rounded-xl bg-[#F3F4FF] border border-[#E0E2FE] px-[14px] py-[10px] text-[12.5px] text-[#4B4AEF]"
+                  role="alert"
+                  className="bg-red-50 border border-red-200/80 text-red-700 text-[12.5px] px-4 py-2.5 rounded-2xl"
                 >
-                  <Info className="w-[15px] h-[15px] shrink-0 mt-[2px]" />
-                  <span>{submitMessage}</span>
+                  {state.error}
                 </div>
               )}
+
+              <button
+                type="submit"
+                disabled={isPending}
+                className="w-full rounded-full bg-[#4B4AEF] hover:bg-[#3F3EE0] disabled:opacity-70 disabled:cursor-not-allowed text-white text-[14.5px] font-semibold py-[13.5px] mt-[6px] shadow-[0_10px_24px_-8px_rgba(75,74,239,0.55)] transition-all cursor-pointer"
+              >
+                {isPending ? "Signing in..." : "Login"}
+              </button>
             </form>
 
             <footer className="mt-[30px] pt-[22px] border-t border-[#F1F3F9] text-center space-y-[8px]">
