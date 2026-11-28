@@ -185,11 +185,10 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
           ? { duration: 0 }
           : { duration: 0.32, ease: EASE_OUT_QUINT }
       }
-      className={`fixed top-0 inset-x-0 z-40 transition-[background-color,border-color,padding,box-shadow] duration-300 ${
-        scrolled
+      className={`fixed top-0 inset-x-0 z-40 transition-[background-color,border-color,padding,box-shadow] duration-300 ${scrolled
           ? "bg-white/95 backdrop-blur-md border-b border-slate-200/80 py-3.5 shadow-[0_2px_16px_rgba(22,24,34,0.05)]"
           : "bg-transparent py-5"
-      }`}
+        }`}
     >
       <div className="max-w-[1400px] mx-auto px-5 sm:px-8 grid grid-cols-2 xl:grid-cols-[auto_1fr_auto] items-center gap-4">
         {/* Left: Brand Logo */}
@@ -321,17 +320,15 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
                         focusMenuItemAt(0);
                       }
                     }}
-                    className={`inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1 transition-colors duration-200 hover:text-brand-primary ${
-                      isActive || isOpen
+                    className={`inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1 transition-colors duration-200 hover:text-brand-primary ${isActive || isOpen
                         ? "text-brand-primary font-semibold bg-brand-primarySoft/60"
                         : "text-brand-ink"
-                    }`}
+                      }`}
                   >
                     <span>{link.label}</span>
                     <ChevronDown
-                      className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                        isOpen ? "rotate-180" : ""
-                      }`}
+                      className={`w-3.5 h-3.5 transition-transform duration-200 ${isOpen ? "rotate-180" : ""
+                        }`}
                     />
                   </button>
 
@@ -357,11 +354,10 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
                                 role="menuitem"
                                 href={item.href}
                                 onClick={() => setOpenDropdown(null)}
-                                className={`block rounded-xl px-3.5 py-2.5 text-[0.84375rem] transition-colors ${
-                                  pathname === item.href
+                                className={`block rounded-xl px-3.5 py-2.5 text-[0.84375rem] transition-colors ${pathname === item.href
                                     ? "bg-brand-primarySoft text-brand-primary font-semibold"
                                     : "text-brand-ink font-medium hover:bg-brand-surface hover:text-brand-primary"
-                                }`}
+                                  }`}
                               >
                                 {item.label}
                               </Link>
@@ -392,9 +388,8 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
               <Link
                 key={link.href}
                 href={link.href}
-                className={`whitespace-nowrap transition-colors duration-200 hover:text-brand-primary ${
-                  isActive ? "text-brand-primary font-semibold" : "text-brand-ink"
-                }`}
+                className={`whitespace-nowrap transition-colors duration-200 hover:text-brand-primary ${isActive ? "text-brand-primary font-semibold" : "text-brand-ink"
+                  }`}
               >
                 {link.label}
               </Link>
@@ -461,17 +456,15 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
                         onClick={() =>
                           setMobileDropdown((prev) => (prev === key ? null : key))
                         }
-                        className={`flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm transition-colors ${
-                          isMobileActive
+                        className={`flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm transition-colors ${isMobileActive
                             ? "bg-brand-primarySoft/70 text-brand-primary font-semibold"
                             : "font-medium text-slate-700 hover:bg-brand-primarySoft hover:text-brand-primary"
-                        }`}
+                          }`}
                       >
                         <span>{link.label}</span>
                         <ChevronDown
-                          className={`w-4 h-4 transition-transform duration-200 ${
-                            isExpanded ? "rotate-180" : ""
-                          }`}
+                          className={`w-4 h-4 transition-transform duration-200 ${isExpanded ? "rotate-180" : ""
+                            }`}
                         />
                       </button>
 
@@ -483,11 +476,10 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
                                 key={item.label}
                                 href={item.href}
                                 onClick={() => setMobileOpen(false)}
-                                className={`rounded-lg px-3 py-2 text-[0.8125rem] transition-colors ${
-                                  pathname === item.href
+                                className={`rounded-lg px-3 py-2 text-[0.8125rem] transition-colors ${pathname === item.href
                                     ? "bg-brand-primarySoft text-brand-primary font-semibold"
                                     : "text-slate-700 font-medium hover:bg-brand-primarySoft hover:text-brand-primary"
-                                }`}
+                                  }`}
                               >
                                 {item.label}
                               </Link>
@@ -516,11 +508,10 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
                     key={link.href}
                     href={link.href}
                     onClick={() => setMobileOpen(false)}
-                    className={`rounded-xl px-3.5 py-2.5 text-sm transition-colors ${
-                      isMobileActive
+                    className={`rounded-xl px-3.5 py-2.5 text-sm transition-colors ${isMobileActive
                         ? "bg-brand-primarySoft/70 text-brand-primary font-semibold"
                         : "font-medium text-slate-700 hover:bg-brand-primarySoft hover:text-brand-primary"
-                    }`}
+                      }`}
                   >
                     {link.label}
                   </Link>
