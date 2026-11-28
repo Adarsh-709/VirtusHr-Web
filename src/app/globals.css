@@ -56,8 +56,27 @@
   }
 }
 
+@keyframes diagonal-marquee-ltr {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
 .sectors-marquee-track {
   animation: sectors-marquee 28s linear infinite;
+  will-change: transform;
+}
+
+.diagonal-marquee-track-ltr {
+  animation: diagonal-marquee-ltr 44s linear infinite;
+  will-change: transform;
+}
+
+.diagonal-marquee-track-rtl {
+  animation: sectors-marquee 40s linear infinite;
   will-change: transform;
 }
 
@@ -67,5 +86,11 @@
     width: auto;
     flex-wrap: wrap;
     justify-content: center;
+  }
+
+  .diagonal-marquee-track-ltr,
+  .diagonal-marquee-track-rtl {
+    animation: none;
+    transform: translate3d(0, 0, 0);
   }
 }
