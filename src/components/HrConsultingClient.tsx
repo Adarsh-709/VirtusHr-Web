@@ -610,13 +610,23 @@ export default function HrConsultingClient() {
                   </div>
 
                   <div className="mt-6 pt-4 border-t border-slate-100">
-                    <a
-                      href={`#${targetId}`}
-                      className="inline-flex items-center gap-1.5 text-[0.875rem] font-semibold text-brand-primary hover:gap-2.5 transition-all duration-200"
-                    >
-                      Learn More
-                      <ArrowRight className="w-4 h-4" />
-                    </a>
+                    {id === "hr-strategy" ? (
+                      <Link
+                        href="/hr-strategy-advisory"
+                        className="inline-flex items-center gap-1.5 text-[0.875rem] font-semibold text-brand-primary hover:gap-2.5 transition-all duration-200"
+                      >
+                        Learn More
+                        <ArrowRight className="w-4 h-4" />
+                      </Link>
+                    ) : (
+                      <a
+                        href={`#${targetId}`}
+                        className="inline-flex items-center gap-1.5 text-[0.875rem] font-semibold text-brand-primary hover:gap-2.5 transition-all duration-200"
+                      >
+                        Learn More
+                        <ArrowRight className="w-4 h-4" />
+                      </a>
+                    )}
                   </div>
                 </motion.article>
               ))}

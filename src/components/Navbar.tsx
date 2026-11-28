@@ -30,7 +30,7 @@ interface DropdownItem {
 const DROPDOWN_MENUS: Record<DropdownKey, DropdownItem[]> = {
   "/hr-consulting": [
     { label: "HR Consulting Overview", href: "/hr-consulting" },
-    { label: "HR Strategy & Advisory", href: "/hr-consulting#hr-strategy" },
+    { label: "HR Strategy & Advisory", href: "/hr-strategy-advisory" },
     { label: "Organizational Design", href: "/hr-consulting#org-design" },
     { label: "Performance Management", href: "/hr-consulting#performance-management" },
     { label: "Policy & Compliance Advisory", href: "/hr-consulting#policy-compliance" },
@@ -51,6 +51,11 @@ const DROPDOWN_MENUS: Record<DropdownKey, DropdownItem[]> = {
     { label: "Employer Enquiry", service: "Recruitment & Staffing" },
   ],
 };
+
+const CONSULTING_ROUTES = new Set([
+  "/hr-consulting",
+  "/hr-strategy-advisory",
+]);
 
 const SERVICES_ROUTES = new Set([
   "/hr-services",
@@ -166,7 +171,7 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
           {NAV_LINKS.map((link, idx) => {
             const isActive =
               (link.href === "/about" && pathname === "/about") ||
-              (link.href === "/hr-consulting" && pathname === "/hr-consulting") ||
+              (link.href === "/hr-consulting" && CONSULTING_ROUTES.has(pathname)) ||
               (link.href === "/hr-services" && SERVICES_ROUTES.has(pathname)) ||
               (link.href === "/industries" && pathname === "/industries") ||
               (link.href === "/resources" && pathname === "/resources") ||
