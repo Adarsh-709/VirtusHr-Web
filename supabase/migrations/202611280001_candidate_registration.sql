@@ -29,9 +29,24 @@ ALTER TABLE public.candidates
   ADD COLUMN IF NOT EXISTS created_at timestamptz NOT NULL DEFAULT timezone('utc', now()),
   ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT timezone('utc', now());
 
--- Enforce case-insensitive email uniqueness for deduplicated candidate profiles.
+-- Normalize existing emails to lowercase before enforcing lower(email) uniqueness.
+UPDATE public.candidates AS c
+SET email = lower(trim(c.email))
+WHERE c.email <> lower(trim(c.email))
+  AND NOT EXISTS (
+    SELECT 1
+    FROM public.candidates AS other
+    WHERE other.id <> c.id
+      AND lower(trim(other.email)) = lower(trim(c.email))
+  );
+
+-- Enforce case-insensitive email uniqueness for deduplicated candidate profiles,
+-- plus a btree index on normalized `email` for exact-equality lookups.
 CREATE UNIQUE INDEX IF NOT EXISTS candidates_email_lower_uidx
   ON public.candidates (lower(email));
+
+CREATE INDEX IF NOT EXISTS candidates_email_idx
+  ON public.candidates (email);
 
 -- Ensure resume_url stores only verified private storage object paths, never external/javascript URLs.
 DO $$
@@ -57,14 +72,17 @@ RETURNS trigger
 LANGUAGE plpgsql
 AS $$
 BEGIN
-  NEW.updated_at := timezone('utc', now());
+  NEW.email := lower(trim(NEW.email));
+  IF TG_OP = 'UPDATE' THEN
+    NEW.updated_at := timezone('utc', now());
+  END IF;
   RETURN NEW;
 END;
 $$;
 
 DROP TRIGGER IF EXISTS trg_candidates_set_updated_at ON public.candidates;
 CREATE TRIGGER trg_candidates_set_updated_at
-  BEFORE UPDATE ON public.candidates
+  BEFORE INSERT OR UPDATE ON public.candidates
   FOR EACH ROW
   EXECUTE FUNCTION public.set_candidates_updated_at();
 

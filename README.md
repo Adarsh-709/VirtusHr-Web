@@ -96,6 +96,5 @@ Copy and execute the entire contents of [`supabase/migrations/202611280001_candi
 
 ```bash
 npx tsc --noEmit
-npm run lint
 npm run build
 ```

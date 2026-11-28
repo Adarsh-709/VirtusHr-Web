@@ -54,7 +54,7 @@ const ALLOWED_MIME_TYPES = new Set([
 ]);
 
 const RESUME_PATH_RE = /^resumes\/\d+-[0-9a-f-]+-[a-zA-Z0-9._-]+$/;
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_RE = /^[^\s@*%\\]+@[^\s@*%\\]+\.[^\s@*%\\]+$/;
 
 const UPLOAD_URL_RATE_LIMIT = { limit: 10, windowMs: 15 * 60 * 1000 };
 const CLEANUP_RATE_LIMIT = { limit: 20, windowMs: 15 * 60 * 1000 };
@@ -149,10 +149,6 @@ function normalizeKeySkills(skills: unknown): string[] {
   }
 
   return cleaned;
-}
-
-function escapeLikePattern(value: string): string {
-  return value.replace(/[\\%_]/g, "\\$&");
 }
 
 async function removeStorageObjectSafely(
@@ -317,7 +313,7 @@ async function findCandidateByNormalizedEmail(
   const { data, error } = await adminSupabase
     .from("candidates")
     .select("id, resume_url, resume_file_name")
-    .ilike("email", escapeLikePattern(normalizedEmail))
+    .eq("email", normalizedEmail)
     .limit(1)
     .maybeSingle<ExistingCandidateRow>();
 
