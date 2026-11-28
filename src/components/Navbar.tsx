@@ -85,6 +85,7 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
           {NAV_LINKS.map((link, idx) => {
             const isActive =
               (link.href === "/about" && pathname === "/about") ||
+              (link.href === "/hr-services" && pathname === "/hr-services") ||
               (link.href === "/industries" && pathname === "/industries") ||
               (link.href === "/resources" && pathname === "/resources") ||
               (link.href === "/contact" && pathname === "/contact") ||
