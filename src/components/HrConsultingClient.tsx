@@ -664,19 +664,16 @@ export default function HrConsultingClient() {
               </p>
             </motion.div>
 
-            <motion.div
-              variants={staggerContainer}
-              initial="hidden"
-              whileInView="visible"
-              viewport={VIEWPORT_ONCE}
-              className="grid grid-cols-1 lg:grid-cols-2 gap-6"
-            >
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {FULL_SPECTRUM_SERVICES.map(
                 ({ id, title, description, deliverables, outcome, service, Icon }) => (
                   <motion.article
                     key={id}
                     id={id}
                     variants={cardItemVariant}
+                    initial="hidden"
+                    whileInView="visible"
+                    viewport={VIEWPORT_ONCE}
                     className="scroll-mt-24 rounded-[26px] bg-brand-surface border border-slate-200/75 p-7 sm:p-8 flex flex-col justify-between transition-all duration-300 hover:bg-white hover:border-brand-primary/30 hover:shadow-[0_16px_40px_rgba(22,24,34,0.06)]"
                   >
                     <div>
@@ -730,7 +727,7 @@ export default function HrConsultingClient() {
                   </motion.article>
                 )
               )}
-            </motion.div>
+            </div>
 
             {/* Tailored Consulting Callout */}
             <motion.div

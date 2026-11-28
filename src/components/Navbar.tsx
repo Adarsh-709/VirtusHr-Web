@@ -166,7 +166,7 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
           : "bg-transparent py-5"
       }`}
     >
-      <div className="max-w-[1400px] mx-auto px-5 sm:px-8 grid grid-cols-2 lg:grid-cols-[auto_1fr_auto] items-center gap-4">
+      <div className="max-w-[1400px] mx-auto px-5 sm:px-8 grid grid-cols-2 xl:grid-cols-[auto_1fr_auto] items-center gap-4">
         {/* Left: Brand Logo */}
         <Link href="/#home" className="inline-flex items-center gap-2.5 group justify-self-start">
           <VirtusHexLogo className="w-8 h-8 transition-transform duration-200 group-hover:scale-[1.04]" />
@@ -178,7 +178,7 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
         {/* Center: Clean Navigation */}
         <nav
           aria-label="Primary"
-          className="hidden lg:flex items-center justify-center gap-5 xl:gap-7 text-[0.90625rem] font-medium text-brand-ink/80"
+          className="hidden xl:flex items-center justify-center gap-5 2xl:gap-7 text-[0.90625rem] font-medium text-brand-ink/80"
         >
           {NAV_LINKS.map((link, idx) => {
             const isActive =
@@ -308,7 +308,7 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
             type="button"
             aria-label="Toggle menu"
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-full border border-slate-300/80 bg-white/90 text-brand-ink hover:bg-white transition-colors"
+            className="xl:hidden inline-flex items-center justify-center w-10 h-10 rounded-full border border-slate-300/80 bg-white/90 text-brand-ink hover:bg-white transition-colors"
           >
             {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -323,7 +323,7 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.22, ease: EASE_OUT_QUINT }}
-            className="lg:hidden absolute top-full inset-x-0 bg-white border-b border-slate-200 shadow-lg px-5 py-5 max-h-[calc(100dvh-4.5rem)] overflow-y-auto overscroll-contain"
+            className="xl:hidden absolute top-full inset-x-0 bg-white border-b border-slate-200 shadow-lg px-5 py-5 max-h-[calc(100dvh-4.5rem)] overflow-y-auto overscroll-contain"
           >
             <div className="flex flex-col gap-1">
               {NAV_LINKS.map((link) => {
