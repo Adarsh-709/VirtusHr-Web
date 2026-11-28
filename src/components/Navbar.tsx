@@ -34,7 +34,7 @@ const DROPDOWN_MENUS: Record<DropdownKey, DropdownItem[]> = {
     { label: "Organizational Design", href: "/organizational-design" },
     { label: "Performance Management", href: "/performance-management" },
     { label: "Policy & Compliance Advisory", href: "/policy-compliance-advisory" },
-    { label: "Employee Lifecycle Consulting", href: "/hr-consulting#employee-lifecycle" },
+    { label: "Employee Lifecycle Consulting", href: "/employee-lifecycle-consulting" },
     { label: "Training & Learning Solutions", href: "/hr-consulting#training-learning" },
     { label: "Leadership Development & Coaching", href: "/hr-consulting#leadership-coaching" },
     { label: "Compensation Restructuring", href: "/hr-consulting#compensation-restructuring" },
@@ -58,6 +58,7 @@ const CONSULTING_ROUTES = new Set([
   "/organizational-design",
   "/performance-management",
   "/policy-compliance-advisory",
+  "/employee-lifecycle-consulting",
 ]);
 
 const SERVICES_ROUTES = new Set([

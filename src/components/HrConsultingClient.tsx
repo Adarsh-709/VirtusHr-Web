@@ -120,6 +120,7 @@ const AREA_ROUTES: Record<string, string> = {
   "area-org-design": "/organizational-design",
   "area-performance": "/performance-management",
   "area-policy": "/policy-compliance-advisory",
+  "employee-lifecycle": "/employee-lifecycle-consulting",
 };
 
 const FULL_SPECTRUM_SERVICES = [
