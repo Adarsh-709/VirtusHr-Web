@@ -236,6 +236,9 @@ export default function ResourcesClient() {
   const footerRef = useRef<HTMLElement>(null);
   const footerRevealRef = useRef<HTMLDivElement>(null);
   const [footerHeight, setFooterHeight] = useState(0);
+  const articleDialogRef = useRef<HTMLDivElement>(null);
+  const lastFocusedRef = useRef<HTMLElement | null>(null);
+  const skipFocusRestoreRef = useRef(false);
 
   useEffect(() => {
     const footerEl = footerRef.current;
@@ -258,14 +261,69 @@ export default function ResourcesClient() {
 
   useEffect(() => {
     if (!activeArticle) return;
+
+    lastFocusedRef.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+
+    const focusTimer = requestAnimationFrame(() => {
+      const dialog = articleDialogRef.current;
+      if (!dialog) return;
+      const firstFocusable = dialog.querySelector<HTMLElement>(
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      );
+      (firstFocusable ?? dialog).focus();
+    });
+
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setActiveArticle(null);
+      if (e.key === "Escape") {
+        setActiveArticle(null);
+        return;
+      }
+      if (e.key !== "Tab") return;
+
+      const dialog = articleDialogRef.current;
+      if (!dialog) return;
+
+      const focusables = Array.from(
+        dialog.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )
+      );
+      if (focusables.length === 0) {
+        e.preventDefault();
+        dialog.focus();
+        return;
+      }
+
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      const active = document.activeElement as HTMLElement | null;
+
+      if (!active || !dialog.contains(active)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      } else if (e.shiftKey && active === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && active === last) {
+        e.preventDefault();
+        first.focus();
+      }
     };
+
     document.body.style.overflow = "hidden";
     window.addEventListener("keydown", onKeyDown);
+
     return () => {
+      cancelAnimationFrame(focusTimer);
       document.body.style.overflow = "";
       window.removeEventListener("keydown", onKeyDown);
+      if (!skipFocusRestoreRef.current && lastFocusedRef.current?.isConnected) {
+        lastFocusedRef.current.focus();
+      }
+      skipFocusRestoreRef.current = false;
     };
   }, [activeArticle]);
 
@@ -674,6 +732,8 @@ export default function ResourcesClient() {
             className="fixed inset-0 z-50 bg-[#131520]/55 backdrop-blur-[2px] flex items-center justify-center p-4"
           >
             <motion.div
+              ref={articleDialogRef}
+              tabIndex={-1}
               role="dialog"
               aria-modal="true"
               aria-labelledby="resource-modal-title"
@@ -735,6 +795,7 @@ export default function ResourcesClient() {
                   type="button"
                   onClick={() => {
                     const topic = activeArticle.title;
+                    skipFocusRestoreRef.current = true;
                     setActiveArticle(null);
                     openEnquiry(topic);
                   }}
