@@ -609,18 +609,16 @@ export default function ResourcesClient() {
               className="mt-8 flex flex-wrap items-center justify-center gap-3"
             >
               {POPULAR_TOPICS.map(({ label, Icon }) => (
-                <motion.button
+                <motion.span
                   key={label}
-                  type="button"
                   variants={cardItemVariant}
-                  onClick={() => openEnquiry(label)}
-                  className="group inline-flex items-center gap-2 rounded-full bg-brand-surface hover:bg-brand-primarySoft border border-slate-200/80 hover:border-brand-primary/40 pl-2.5 pr-4 py-2 text-[0.84375rem] font-medium text-brand-ink hover:text-brand-primary transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-2 rounded-full bg-brand-surface border border-slate-200/80 pl-2.5 pr-4 py-2 text-[0.84375rem] font-medium text-brand-ink"
                 >
-                  <span className="w-6 h-6 rounded-full bg-brand-primarySoft group-hover:bg-white flex items-center justify-center shrink-0 transition-colors">
+                  <span className="w-6 h-6 rounded-full bg-brand-primarySoft flex items-center justify-center shrink-0">
                     <Icon className="w-3.5 h-3.5 text-brand-primary" strokeWidth={2} />
                   </span>
                   <span>{label}</span>
-                </motion.button>
+                </motion.span>
               ))}
             </motion.div>
           </div>
