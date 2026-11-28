@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { MotionConfig, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
   Award,
@@ -134,7 +134,7 @@ export default function AboutClient() {
   };
 
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       <Navbar onOpenEnquiry={openEnquiry} />
       <ScrollProgressIndicator />
 
@@ -470,6 +470,6 @@ export default function AboutClient() {
         defaultRole={resumeRole}
         onClose={() => setResumeOpen(false)}
       />
-    </>
+    </MotionConfig>
   );
 }
