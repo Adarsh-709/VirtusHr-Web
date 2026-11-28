@@ -8,13 +8,21 @@ import {
   BarChart3,
   Briefcase,
   CheckCircle2,
+  Compass,
+  Cpu,
+  DollarSign,
+  FileText,
   Globe,
+  GraduationCap,
+  Heart,
   Layers,
+  LogOut,
   Settings,
   ShieldCheck,
   Sparkles,
   Star,
   TrendingUp,
+  UserCheck,
   UserPlus,
   X,
 } from "lucide-react";
@@ -186,18 +194,18 @@ const RESOURCES: ReadonlyArray<ResourceArticle> = [
 ];
 
 const POPULAR_TOPICS = [
-  "HR Policy Development",
-  "Compensation & Benefits",
-  "Onboarding Best Practices",
-  "Exit Management",
-  "Employee Engagement",
-  "Talent Acquisition",
-  "Learning & Development",
-  "HR Technology",
-  "Statutory Compliance",
-  "Workforce Analytics",
-  "Succession Planning",
-  "Culture Building",
+  { label: "HR Policy Development", Icon: FileText },
+  { label: "Compensation & Benefits", Icon: DollarSign },
+  { label: "Onboarding Best Practices", Icon: UserCheck },
+  { label: "Exit Management", Icon: LogOut },
+  { label: "Employee Engagement", Icon: Heart },
+  { label: "Talent Acquisition", Icon: UserPlus },
+  { label: "Learning & Development", Icon: GraduationCap },
+  { label: "HR Technology", Icon: Cpu },
+  { label: "Statutory Compliance", Icon: ShieldCheck },
+  { label: "Workforce Analytics", Icon: BarChart3 },
+  { label: "Succession Planning", Icon: Compass },
+  { label: "Culture Building", Icon: Sparkles },
 ];
 
 const INSIGHT_PILLARS = [
@@ -600,15 +608,18 @@ export default function ResourcesClient() {
               viewport={VIEWPORT_ONCE}
               className="mt-8 flex flex-wrap items-center justify-center gap-3"
             >
-              {POPULAR_TOPICS.map((topic) => (
+              {POPULAR_TOPICS.map(({ label, Icon }) => (
                 <motion.button
-                  key={topic}
+                  key={label}
                   type="button"
                   variants={cardItemVariant}
-                  onClick={() => openEnquiry(topic)}
-                  className="rounded-full bg-brand-surface hover:bg-brand-primarySoft border border-slate-200/80 hover:border-brand-primary/40 px-4 py-2 text-[0.84375rem] font-medium text-brand-ink hover:text-brand-primary transition-colors cursor-pointer"
+                  onClick={() => openEnquiry(label)}
+                  className="group inline-flex items-center gap-2 rounded-full bg-brand-surface hover:bg-brand-primarySoft border border-slate-200/80 hover:border-brand-primary/40 pl-2.5 pr-4 py-2 text-[0.84375rem] font-medium text-brand-ink hover:text-brand-primary transition-colors cursor-pointer"
                 >
-                  {topic}
+                  <span className="w-6 h-6 rounded-full bg-brand-primarySoft group-hover:bg-white flex items-center justify-center shrink-0 transition-colors">
+                    <Icon className="w-3.5 h-3.5 text-brand-primary" strokeWidth={2} />
+                  </span>
+                  <span>{label}</span>
                 </motion.button>
               ))}
             </motion.div>
