@@ -26,7 +26,11 @@ import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
 import ResumeModal from "@/components/ResumeModal";
 import ScrollProgressIndicator from "@/components/ScrollProgressIndicator";
-import { submitCandidateRegistrationAction } from "@/lib/actions/publicFormActions";
+import {
+  createResumeUploadUrlAction,
+  removePendingResumeAction,
+  submitCandidateRegistrationAction,
+} from "@/lib/actions/publicFormActions";
 import { createClient } from "@/lib/supabase/client";
 
 type ExperienceType = "experienced" | "fresher";
@@ -143,12 +147,22 @@ function isSupportedResumeFile(file: File): { valid: boolean; message?: string }
   return { valid: true };
 }
 
-function sanitizeStorageFileName(fileName: string): string {
-  const sanitized = fileName
-    .trim()
-    .replace(/[^a-zA-Z0-9._-]+/g, "-")
-    .replace(/-+/g, "-");
-  return sanitized || "resume.pdf";
+const EXTENSION_MIME_MAP: Record<string, string> = {
+  pdf: "application/pdf",
+  doc: "application/msword",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+};
+
+function resolveResumeContentType(file: File): string {
+  if (file.type) return file.type;
+  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+  return EXTENSION_MIME_MAP[ext] ?? "";
+}
+
+interface UploadedResume {
+  file: File;
+  path: string;
+  signature: string;
 }
 
 interface FormState {
@@ -171,6 +185,23 @@ interface FormState {
 
 type FieldErrors = Partial<Record<keyof FormState, string>>;
 
+const FIELD_ELEMENT_IDS: Partial<Record<keyof FormState, string>> = {
+  fullName: "reg-fullName",
+  email: "reg-email",
+  phone: "reg-phone",
+  currentCityState: "reg-city",
+  nationality: "reg-nationality",
+  currentJobTitle: "reg-jobTitle",
+  highestQualification: "reg-qualification",
+  totalExperience: "reg-experience",
+  industry: "reg-industry",
+  keySkills: "reg-skills",
+  preferredIndustry: "reg-prefIndustry",
+  availability: "reg-availability",
+  resumeFile: "reg-resume",
+  consentConfirmed: "reg-consent",
+};
+
 const INITIAL_FORM_STATE: FormState = {
   fullName: "",
   email: "",
@@ -188,6 +219,98 @@ const INITIAL_FORM_STATE: FormState = {
   resumeFile: null,
   consentConfirmed: false,
 };
+
+function getStepErrors(
+  targetStep: number,
+  form: FormState,
+  skills: string[] = form.keySkills
+): FieldErrors {
+  const nextErrors: FieldErrors = {};
+
+  if (targetStep === 1) {
+    if (form.fullName.trim().length < 2) {
+      nextErrors.fullName = "Please enter your full name.";
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+      nextErrors.email = "Please enter a valid email address.";
+    }
+    const digitsOnly = form.phone.replace(/\D/g, "");
+    if (digitsOnly.length < 10) {
+      nextErrors.phone = "Please enter a valid 10-digit phone number.";
+    }
+    if (!form.currentCityState.trim()) {
+      nextErrors.currentCityState =
+        "Please enter your current city and state.";
+    }
+    if (!form.nationality.trim()) {
+      nextErrors.nationality = "Please enter your nationality.";
+    }
+  }
+
+  if (targetStep === 2) {
+    if (!form.currentJobTitle.trim()) {
+      nextErrors.currentJobTitle =
+        form.experienceType === "fresher"
+          ? "Please enter your target job role."
+          : "Please enter your current or last job title.";
+    }
+    if (!form.highestQualification.trim()) {
+      nextErrors.highestQualification =
+        "Please enter your highest qualification.";
+    }
+    if (form.experienceType === "experienced") {
+      if (!form.totalExperience) {
+        nextErrors.totalExperience =
+          "Please select your total work experience.";
+      }
+      if (!form.industry) {
+        nextErrors.industry = "Please select your current or last industry.";
+      }
+    }
+    if (skills.length === 0) {
+      nextErrors.keySkills = "Please add at least one key skill.";
+    }
+  }
+
+  if (targetStep === 3) {
+    if (!form.preferredIndustry) {
+      nextErrors.preferredIndustry = "Please select a preferred industry.";
+    }
+    if (!form.availability) {
+      nextErrors.availability = "Please select your availability.";
+    }
+  }
+
+  if (targetStep === 4) {
+    if (form.resumeFile) {
+      const validation = isSupportedResumeFile(form.resumeFile);
+      if (!validation.valid) {
+        nextErrors.resumeFile =
+          validation.message ?? "Please upload a PDF, DOC, or DOCX document.";
+      }
+    }
+    if (!form.consentConfirmed) {
+      nextErrors.consentConfirmed =
+        "Please confirm recruitment consent before submitting.";
+    }
+  }
+
+  return nextErrors;
+}
+
+function findFirstInvalidStep(
+  maxStep: number,
+  form: FormState,
+  skills: string[] = form.keySkills
+): { step: number; errors: FieldErrors } | null {
+  for (let s = 1; s <= maxStep; s += 1) {
+    const stepErrors = getStepErrors(s, form, skills);
+    if (Object.keys(stepErrors).length > 0) {
+      return { step: s, errors: stepErrors };
+    }
+  }
+  return null;
+}
 
 const inputBaseClass =
   "w-full rounded-xl border border-[#DCE0EC] bg-[#FAFBFD] focus:bg-white px-[16px] py-[12px] text-[14px] text-[#161822] placeholder:text-[#9AA0B5] focus:border-[#4B4AEF] focus:ring-4 focus:ring-[#4B4AEF]/10 outline-none transition-all";
@@ -220,7 +343,12 @@ export default function CandidateRegistrationClient() {
   const [form, setForm] = useState<FormState>(INITIAL_FORM_STATE);
   const [skillInput, setSkillInput] = useState("");
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [stepNotice, setStepNotice] = useState<string | null>(null);
   const [dragActive, setDragActive] = useState(false);
+  const [uploadedResume, setUploadedResume] = useState<UploadedResume | null>(
+    null
+  );
+  const [honeypot, setHoneypot] = useState("");
   const [submitStage, setSubmitStage] = useState<
     "idle" | "uploading" | "saving"
   >("idle");
@@ -230,6 +358,28 @@ export default function CandidateRegistrationClient() {
   const isSubmitting = submitStage !== "idle";
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const stepNoticeRef = useRef<HTMLDivElement>(null);
+  const pendingUploadRef = useRef<UploadedResume | null>(null);
+
+  useEffect(() => {
+    pendingUploadRef.current = uploadedResume;
+  }, [uploadedResume]);
+
+  useEffect(() => {
+    return () => {
+      const pending = pendingUploadRef.current;
+      if (!pending) return;
+      void removePendingResumeAction({
+        resumePath: pending.path,
+        resumeUploadSignature: pending.signature,
+      }).catch((err) => {
+        console.error(
+          "[CandidateRegistration] Failed to remove pending resume on unmount:",
+          err
+        );
+      });
+    };
+  }, []);
 
   useEffect(() => {
     const footerEl = footerRef.current;
@@ -258,6 +408,44 @@ export default function CandidateRegistrationClient() {
   const openResume = (role = "General Candidate Registration") => {
     setResumeRole(role);
     setResumeOpen(true);
+  };
+
+  const cleanupPendingResume = (pending: UploadedResume | null) => {
+    if (!pending) return;
+    if (pendingUploadRef.current === pending) {
+      pendingUploadRef.current = null;
+    }
+    void removePendingResumeAction({
+      resumePath: pending.path,
+      resumeUploadSignature: pending.signature,
+    }).catch((err) => {
+      console.error(
+        "[CandidateRegistration] Failed to remove pending resume:",
+        err
+      );
+    });
+  };
+
+  const focusFirstErrorField = (fieldErrors: FieldErrors) => {
+    requestAnimationFrame(() => {
+      const firstErrorKey = (
+        Object.keys(fieldErrors) as Array<keyof FormState>
+      ).find((key) => Boolean(fieldErrors[key] && FIELD_ELEMENT_IDS[key]));
+      const targetId = firstErrorKey
+        ? FIELD_ELEMENT_IDS[firstErrorKey]
+        : undefined;
+      const targetEl = targetId ? document.getElementById(targetId) : null;
+      if (targetEl instanceof HTMLElement) {
+        targetEl.focus({ preventScroll: false });
+        targetEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      } else if (stepNoticeRef.current) {
+        stepNoticeRef.current.focus({ preventScroll: false });
+        stepNoticeRef.current.scrollIntoView({
+          behavior: "smooth",
+          block: "nearest",
+        });
+      }
+    });
   };
 
   const clearError = (field: keyof FormState) => {
@@ -337,80 +525,27 @@ export default function CandidateRegistrationClient() {
       }));
       return;
     }
+    if (uploadedResume && uploadedResume.file !== file) {
+      cleanupPendingResume(uploadedResume);
+      setUploadedResume(null);
+    }
     clearError("resumeFile");
     setSubmitError(null);
     setForm((prev) => ({ ...prev, resumeFile: file }));
   };
 
-  const validateStep = (
-    targetStep: number,
-    resolvedSkills = form.keySkills
-  ) => {
-    const nextErrors: FieldErrors = {};
-
-    if (targetStep === 1) {
-      if (form.fullName.trim().length < 2) {
-        nextErrors.fullName = "Please enter your full name.";
-      }
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
-        nextErrors.email = "Please enter a valid email address.";
-      }
-      const digitsOnly = form.phone.replace(/\D/g, "");
-      if (digitsOnly.length < 10) {
-        nextErrors.phone = "Please enter a valid 10-digit phone number.";
-      }
-      if (!form.currentCityState.trim()) {
-        nextErrors.currentCityState =
-          "Please enter your current city and state.";
-      }
-      if (!form.nationality.trim()) {
-        nextErrors.nationality = "Please enter your nationality.";
-      }
+  const handleRemoveResume = () => {
+    if (isSubmitting) return;
+    if (uploadedResume) {
+      cleanupPendingResume(uploadedResume);
+      setUploadedResume(null);
     }
-
-    if (targetStep === 2) {
-      if (!form.currentJobTitle.trim()) {
-        nextErrors.currentJobTitle =
-          form.experienceType === "fresher"
-            ? "Please enter your target job role."
-            : "Please enter your current or last job title.";
-      }
-      if (!form.highestQualification.trim()) {
-        nextErrors.highestQualification =
-          "Please enter your highest qualification.";
-      }
-      if (form.experienceType === "experienced") {
-        if (!form.totalExperience) {
-          nextErrors.totalExperience =
-            "Please select your total work experience.";
-        }
-        if (!form.industry) {
-          nextErrors.industry = "Please select your current or last industry.";
-        }
-      }
-      if (resolvedSkills.length === 0) {
-        nextErrors.keySkills = "Please add at least one key skill.";
-      }
-    }
-
-    if (targetStep === 3) {
-      if (!form.preferredIndustry) {
-        nextErrors.preferredIndustry = "Please select a preferred industry.";
-      }
-      if (!form.availability) {
-        nextErrors.availability = "Please select your availability.";
-      }
-    }
-
-    if (targetStep === 4) {
-      if (!form.consentConfirmed) {
-        nextErrors.consentConfirmed =
-          "Please confirm recruitment consent before submitting.";
-      }
-    }
-
-    setErrors(nextErrors);
-    return Object.keys(nextErrors).length === 0;
+    setForm((prev) => ({
+      ...prev,
+      resumeFile: null,
+    }));
+    clearError("resumeFile");
+    setSubmitError(null);
   };
 
   const handleNext = async () => {
@@ -423,22 +558,57 @@ export default function CandidateRegistrationClient() {
       setSkillInput("");
     }
 
-    if (!validateStep(step, skillsForValidation)) return;
-
     if (step < 4) {
+      const invalid = findFirstInvalidStep(step, form, skillsForValidation);
+      if (invalid) {
+        setErrors(invalid.errors);
+        setSubmitError(null);
+        if (invalid.step !== step) {
+          const invalidMeta =
+            WIZARD_STEPS.find((s) => s.id === invalid.step) ?? WIZARD_STEPS[0];
+          setStep(invalid.step);
+          setStepNotice(
+            `Please complete Step ${invalid.step} (${invalidMeta.label}) before continuing.`
+          );
+        }
+        focusFirstErrorField(invalid.errors);
+        return;
+      }
+
       const nextStep = step + 1;
       setStep(nextStep);
       setHighestVisitedStep((prev) => Math.max(prev, nextStep));
       setErrors({});
+      setStepNotice(null);
       setSubmitError(null);
       return;
     }
 
+    const invalid = findFirstInvalidStep(4, form, skillsForValidation);
+    if (invalid) {
+      setErrors(invalid.errors);
+      setSubmitError(null);
+      if (invalid.step !== 4) {
+        const invalidMeta =
+          WIZARD_STEPS.find((s) => s.id === invalid.step) ?? WIZARD_STEPS[0];
+        setStep(invalid.step);
+        setStepNotice(
+          `Please complete Step ${invalid.step} (${invalidMeta.label}) before submitting your profile.`
+        );
+      } else {
+        setStepNotice(null);
+      }
+      focusFirstErrorField(invalid.errors);
+      return;
+    }
+
+    setStepNotice(null);
     setSubmitError(null);
 
     try {
       let resumeFileName: string | null = null;
-      let resumeUrl: string | null = null;
+      let resumePath: string | null = null;
+      let resumeUploadSignature: string | null = null;
 
       if (form.resumeFile) {
         const validation = isSupportedResumeFile(form.resumeFile);
@@ -449,32 +619,68 @@ export default function CandidateRegistrationClient() {
           return;
         }
 
-        setSubmitStage("uploading");
-        const supabase = createClient();
-        const sanitizedFileName = sanitizeStorageFileName(form.resumeFile.name);
-        const filePath = `resumes/${Date.now()}-${crypto.randomUUID()}-${sanitizedFileName}`;
+        if (uploadedResume && uploadedResume.file === form.resumeFile) {
+          resumeFileName = form.resumeFile.name;
+          resumePath = uploadedResume.path;
+          resumeUploadSignature = uploadedResume.signature;
+        } else {
+          if (uploadedResume) {
+            cleanupPendingResume(uploadedResume);
+            setUploadedResume(null);
+          }
 
-        const { error: uploadError } = await supabase.storage
-          .from("documents")
-          .upload(filePath, form.resumeFile, { upsert: false });
+          setSubmitStage("uploading");
+          const fileType = resolveResumeContentType(form.resumeFile);
+          const uploadRes = await createResumeUploadUrlAction({
+            fileName: form.resumeFile.name,
+            fileSize: form.resumeFile.size,
+            fileType,
+          });
 
-        if (uploadError) {
-          console.error(
-            "[CandidateRegistration] Resume upload error:",
-            uploadError.message
-          );
-          setSubmitError(
-            "Unable to upload your resume file. Please verify the file and try again."
-          );
-          return;
+          if (!uploadRes.success) {
+            setSubmitError(
+              uploadRes.error ||
+                "Unable to upload your resume file. Please verify the file and try again."
+            );
+            return;
+          }
+
+          const supabase = createClient();
+          const { error: uploadError } = await supabase.storage
+            .from("documents")
+            .uploadToSignedUrl(
+              uploadRes.path,
+              uploadRes.token,
+              form.resumeFile,
+              fileType ? { contentType: fileType } : undefined
+            );
+
+          if (uploadError) {
+            console.error(
+              "[CandidateRegistration] Resume upload error:",
+              uploadError.message
+            );
+            setSubmitError(
+              "Unable to upload your resume file. Please verify the file and try again."
+            );
+            return;
+          }
+
+          const nextUploaded: UploadedResume = {
+            file: form.resumeFile,
+            path: uploadRes.path,
+            signature: uploadRes.signature,
+          };
+          pendingUploadRef.current = nextUploaded;
+          setUploadedResume(nextUploaded);
+
+          resumeFileName = form.resumeFile.name;
+          resumePath = uploadRes.path;
+          resumeUploadSignature = uploadRes.signature;
         }
-
-        const { data: urlData } = supabase.storage
-          .from("documents")
-          .getPublicUrl(filePath);
-
-        resumeFileName = form.resumeFile.name;
-        resumeUrl = urlData.publicUrl;
+      } else if (uploadedResume) {
+        cleanupPendingResume(uploadedResume);
+        setUploadedResume(null);
       }
 
       setSubmitStage("saving");
@@ -502,15 +708,23 @@ export default function CandidateRegistrationClient() {
         preferredIndustry: form.preferredIndustry,
         availability: form.availability,
         resumeFileName,
-        resumeUrl,
+        resumePath,
+        resumeUploadSignature,
         consentConfirmed: form.consentConfirmed,
+        honeypot,
       });
 
       if (!result.success) {
+        if (result.resumeRemoved) {
+          pendingUploadRef.current = null;
+          setUploadedResume(null);
+        }
         setSubmitError(result.error);
         return;
       }
 
+      pendingUploadRef.current = null;
+      setUploadedResume(null);
       setSubmitError(null);
       setSubmitted(true);
     } catch (err) {
@@ -526,30 +740,70 @@ export default function CandidateRegistrationClient() {
   const handlePrevious = () => {
     if (step <= 1 || isSubmitting) return;
     setErrors({});
+    setStepNotice(null);
     setSubmitError(null);
     setStep((prev) => prev - 1);
   };
 
   const handleJumpToStep = (targetStep: number) => {
     if (submitted || isSubmitting) return;
-    if (targetStep < step || targetStep <= highestVisitedStep) {
-      if (targetStep > step && !validateStep(step)) return;
-      setErrors({});
-      setSubmitError(null);
-      setStep(targetStep);
+    if (targetStep === step) return;
+    if (targetStep < 1 || targetStep > highestVisitedStep) return;
+
+    let skillsForValidation = form.keySkills;
+    if (step === 2 && targetStep > step && skillInput.trim()) {
+      skillsForValidation = commitSkillTokens(skillInput, form.keySkills);
+      setForm((prev) => ({ ...prev, keySkills: skillsForValidation }));
+      setSkillInput("");
     }
+
+    if (targetStep > step) {
+      const invalid = findFirstInvalidStep(
+        targetStep - 1,
+        form,
+        skillsForValidation
+      );
+      if (invalid) {
+        const invalidMeta =
+          WIZARD_STEPS.find((s) => s.id === invalid.step) ?? WIZARD_STEPS[0];
+        const targetMeta =
+          WIZARD_STEPS.find((s) => s.id === targetStep) ?? WIZARD_STEPS[0];
+        setErrors(invalid.errors);
+        setSubmitError(null);
+        setStep(invalid.step);
+        setStepNotice(
+          `Please complete Step ${invalid.step} (${invalidMeta.label}) before continuing to ${targetMeta.label}.`
+        );
+        focusFirstErrorField(invalid.errors);
+        return;
+      }
+    }
+
+    setErrors({});
+    setStepNotice(null);
+    setSubmitError(null);
+    setStep(targetStep);
   };
 
   const handleReset = () => {
+    if (uploadedResume) {
+      cleanupPendingResume(uploadedResume);
+      setUploadedResume(null);
+    }
     setForm(INITIAL_FORM_STATE);
     setSkillInput("");
+    setHoneypot("");
     setErrors({});
+    setStepNotice(null);
     setSubmitStage("idle");
     setSubmitError(null);
     setStep(1);
     setHighestVisitedStep(1);
     setSubmitted(false);
   };
+
+  const visibleStepNotice =
+    Object.keys(errors).length > 0 ? stepNotice : null;
 
   const availabilityOptions = useMemo(
     () =>
@@ -833,6 +1087,39 @@ export default function CandidateRegistrationClient() {
 
                   {/* Form Body */}
                   <div className="px-[28px] sm:px-[48px] py-[36px] flex-1">
+                    {/* Visually hidden honeypot field to deter automated spam */}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none fixed -left-[9999px] -top-[9999px] h-0 w-0 overflow-hidden opacity-0"
+                    >
+                      <label htmlFor="reg-companyWebsite">
+                        Company Website
+                      </label>
+                      <input
+                        id="reg-companyWebsite"
+                        type="text"
+                        name="companyWebsite"
+                        value={honeypot}
+                        onChange={(e) => setHoneypot(e.target.value)}
+                        tabIndex={-1}
+                        autoComplete="off"
+                        aria-hidden="true"
+                      />
+                    </div>
+
+                    {visibleStepNotice && (
+                      <div
+                        ref={stepNoticeRef}
+                        role="status"
+                        aria-live="polite"
+                        tabIndex={-1}
+                        className="mb-[22px] flex items-start gap-[10px] rounded-xl bg-[#EEF0FF] border border-[#4B4AEF]/20 px-[16px] py-[12px] text-[13px] text-[#2E334D] outline-none"
+                      >
+                        <AlertCircle className="w-[16px] h-[16px] text-[#4B4AEF] shrink-0 mt-[2px]" />
+                        <span>{visibleStepNotice}</span>
+                      </div>
+                    )}
+
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-x-[24px] gap-y-[22px]">
                       {step === 1 && (
                         <>
@@ -1362,12 +1649,17 @@ export default function CandidateRegistrationClient() {
                               <span className="text-[#4B4AEF]">*</span>
                             </span>
                             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-[12px]">
-                              {availabilityOptions.map((opt) => {
+                              {availabilityOptions.map((opt, index) => {
                                 const selected =
                                   form.availability === opt.value;
                                 return (
                                   <button
                                     key={opt.value}
+                                    id={
+                                      index === 0
+                                        ? "reg-availability"
+                                        : undefined
+                                    }
                                     type="button"
                                     onClick={() => {
                                       setForm((prev) => ({
@@ -1458,13 +1750,7 @@ export default function CandidateRegistrationClient() {
                                 <button
                                   type="button"
                                   disabled={isSubmitting}
-                                  onClick={() => {
-                                    setForm((prev) => ({
-                                      ...prev,
-                                      resumeFile: null,
-                                    }));
-                                    clearError("resumeFile");
-                                  }}
+                                  onClick={handleRemoveResume}
                                   aria-label="Remove selected resume"
                                   className="p-[8px] rounded-lg text-[#8E95AA] hover:text-red-600 hover:bg-white disabled:opacity-40 transition-colors shrink-0"
                                 >
@@ -1533,6 +1819,7 @@ export default function CandidateRegistrationClient() {
                               }`}
                             >
                               <input
+                                id="reg-consent"
                                 type="checkbox"
                                 disabled={isSubmitting}
                                 checked={form.consentConfirmed}
