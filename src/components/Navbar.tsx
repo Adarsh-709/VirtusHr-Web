@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   AnimatePresence,
   motion,
@@ -21,6 +23,7 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
   const [scrolled, setScrolled] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const pathname = usePathname();
   const reducedMotion = Boolean(useReducedMotion());
   const { scrollY } = useScroll();
 
@@ -67,29 +70,34 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
     >
       <div className="max-w-[1400px] mx-auto px-5 sm:px-8 grid grid-cols-2 lg:grid-cols-3 items-center">
         {/* Left: Brand Logo */}
-        <a href="#home" className="inline-flex items-center gap-2.5 group justify-self-start">
+        <Link href="/#home" className="inline-flex items-center gap-2.5 group justify-self-start">
           <VirtusHexLogo className="w-8 h-8 transition-transform duration-200 group-hover:scale-[1.04]" />
           <span className="font-heading text-[1.3125rem] font-bold tracking-[-0.025em] text-brand-ink">
             {SITE_INFO.name}
           </span>
-        </a>
+        </Link>
 
         {/* Center: Clean 6-Link Navigation */}
         <nav
           aria-label="Primary"
           className="hidden lg:flex items-center justify-center gap-8 text-[0.90625rem] font-medium text-brand-ink/80"
         >
-          {NAV_LINKS.map((link, idx) => (
-            <a
-              key={link.href}
-              href={link.href}
-              className={`transition-colors duration-200 hover:text-brand-primary ${
-                idx === 0 ? "text-brand-ink/50 hover:text-brand-primary" : "text-brand-ink"
-              }`}
-            >
-              {link.label}
-            </a>
-          ))}
+          {NAV_LINKS.map((link, idx) => {
+            const isActive =
+              (link.href === "/about" && pathname === "/about") ||
+              (idx === 0 && pathname === "/");
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                className={`transition-colors duration-200 hover:text-brand-primary ${
+                  isActive ? "text-brand-primary font-semibold" : "text-brand-ink"
+                }`}
+              >
+                {link.label}
+              </Link>
+            );
+          })}
         </nav>
 
         {/* Right: Single Indigo Pill CTA (Exact Reference Match) */}
@@ -126,14 +134,14 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
           >
             <div className="flex flex-col gap-1">
               {NAV_LINKS.map((link) => (
-                <a
+                <Link
                   key={link.href}
                   href={link.href}
                   onClick={() => setMobileOpen(false)}
                   className="rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-700 hover:bg-brand-primarySoft hover:text-brand-primary transition-colors"
                 >
                   {link.label}
-                </a>
+                </Link>
               ))}
             </div>
             <button
