@@ -23,7 +23,7 @@ const HR_SERVICES_MENU = [
   { label: "HR Services Overview", href: "/hr-services" as const },
   { label: "Recruitment & Staffing", href: "/recruitment-staffing" as const },
   { label: "Hire from India", href: "/hire-from-india" as const },
-  { label: "RPO Services", service: "RPO Services" },
+  { label: "RPO Services", href: "/rpo-services" as const },
   { label: "Employer Enquiry", service: "Recruitment & Staffing" },
 ];
 
@@ -129,7 +129,8 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
             const isServicesRoute =
               pathname === "/hr-services" ||
               pathname === "/recruitment-staffing" ||
-              pathname === "/hire-from-india";
+              pathname === "/hire-from-india" ||
+              pathname === "/rpo-services";
             const isActive =
               (link.href === "/about" && pathname === "/about") ||
               (isServices && isServicesRoute) ||
