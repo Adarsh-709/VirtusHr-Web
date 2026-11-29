@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useReducedMotion } from "framer-motion";
 import {
   Activity,
@@ -12,9 +13,15 @@ import {
 } from "lucide-react";
 import { INDUSTRIES, type IndustryItem } from "@/data/siteData";
 
-interface SectorsMarqueeProps {
-  onSelectIndustry: (industryName: string) => void;
-}
+const SECTOR_INDUSTRY_QUERY: Record<IndustryItem["iconName"], string> = {
+  technology: "Information Technology",
+  healthcare: "Healthcare & Pharma",
+  manufacturing: "Manufacturing & Engineering",
+  finance: "Banking & Finance",
+  education: "Education",
+  logistics: "Logistics & Supply Chain",
+  hospitality: "Hospitality",
+};
 
 function SectorIcon({ name }: { name: IndustryItem["iconName"] }) {
   const props = {
@@ -41,35 +48,34 @@ function SectorIcon({ name }: { name: IndustryItem["iconName"] }) {
   }
 }
 
-function SectorButton({
+function SectorLink({
   industry,
-  onSelectIndustry,
   hiddenDuplicate = false,
 }: {
   industry: IndustryItem;
-  onSelectIndustry: (industryName: string) => void;
   hiddenDuplicate?: boolean;
 }) {
+  const href = `/hire-talent?industry=${encodeURIComponent(
+    SECTOR_INDUSTRY_QUERY[industry.iconName]
+  )}`;
+
   return (
-    <button
-      type="button"
+    <Link
+      href={href}
       tabIndex={hiddenDuplicate ? -1 : undefined}
-      onClick={() => onSelectIndustry(industry.name)}
       className="group inline-flex items-center gap-3 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40 rounded-md py-1"
     >
       <SectorIcon name={industry.iconName} />
       <span className="font-heading text-2xl sm:text-3xl lg:text-[2.15rem] font-bold tracking-[-0.03em] leading-none text-brand-ink/85 group-hover:text-brand-primary transition-colors duration-200 whitespace-nowrap">
         {industry.name}
       </span>
-    </button>
+    </Link>
   );
 }
 
 function SectorList({
-  onSelectIndustry,
   hiddenDuplicate = false,
 }: {
-  onSelectIndustry: (industryName: string) => void;
   hiddenDuplicate?: boolean;
 }) {
   return (
@@ -78,10 +84,9 @@ function SectorList({
       className="flex items-center shrink-0 gap-14 sm:gap-20 lg:gap-24 pr-14 sm:pr-20 lg:pr-24"
     >
       {INDUSTRIES.map((industry) => (
-        <SectorButton
+        <SectorLink
           key={industry.id}
           industry={industry}
-          onSelectIndustry={onSelectIndustry}
           hiddenDuplicate={hiddenDuplicate}
         />
       ))}
@@ -89,9 +94,7 @@ function SectorList({
   );
 }
 
-export default function SectorsMarquee({
-  onSelectIndustry,
-}: SectorsMarqueeProps) {
+export default function SectorsMarquee() {
   const reducedMotion = Boolean(useReducedMotion());
 
   return (
@@ -108,11 +111,7 @@ export default function SectorsMarquee({
       {reducedMotion ? (
         <div className="max-w-[1320px] mx-auto px-5 sm:px-8 flex flex-wrap items-center justify-center gap-x-14 gap-y-6 sm:gap-x-20">
           {INDUSTRIES.map((industry) => (
-            <SectorButton
-              key={industry.id}
-              industry={industry}
-              onSelectIndustry={onSelectIndustry}
-            />
+            <SectorLink key={industry.id} industry={industry} />
           ))}
         </div>
       ) : (
@@ -126,8 +125,8 @@ export default function SectorsMarquee({
           className="relative w-full overflow-hidden"
         >
           <div className="flex w-max sectors-marquee-track hover:[animation-play-state:paused]">
-            <SectorList onSelectIndustry={onSelectIndustry} />
-            <SectorList onSelectIndustry={onSelectIndustry} hiddenDuplicate />
+            <SectorList />
+            <SectorList hiddenDuplicate />
           </div>
         </div>
       )}

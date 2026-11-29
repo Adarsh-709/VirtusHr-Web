@@ -25,11 +25,9 @@ import {
 import Navbar from "@/components/Navbar";
 import ScrollProgressIndicator from "@/components/ScrollProgressIndicator";
 import Footer from "@/components/Footer";
-import EnquiryModal from "@/components/EnquiryModal";
 import ResumeModal from "@/components/ResumeModal";
 import DottedIndiaMap from "@/components/DottedIndiaMap";
 import { FloatingHex3D } from "@/components/BrandMarks";
-import { GlowButton } from "@/components/ui/glow-button";
 import {
   EASE_OUT_QUINT,
   VIEWPORT_ONCE,
@@ -271,8 +269,6 @@ const WHY_VIRTUS = [
 ];
 
 export default function LeadershipDevelopmentCoachingClient() {
-  const [enquiryOpen, setEnquiryOpen] = useState(false);
-  const [enquiryService, setEnquiryService] = useState("HR Consulting");
   const [resumeOpen, setResumeOpen] = useState(false);
   const [resumeRole, setResumeRole] = useState("");
   const [footerHeight, setFooterHeight] = useState(0);
@@ -280,11 +276,6 @@ export default function LeadershipDevelopmentCoachingClient() {
   const footerRef = useRef<HTMLElement>(null);
   const footerRevealRef = useRef<HTMLDivElement>(null);
   const reducedMotion = Boolean(useReducedMotion());
-
-  const openEnquiry = (service = "HR Consulting") => {
-    setEnquiryService(service);
-    setEnquiryOpen(true);
-  };
 
   const openResume = (role = "") => {
     setResumeRole(role);
@@ -311,7 +302,7 @@ export default function LeadershipDevelopmentCoachingClient() {
   return (
     <MotionConfig reducedMotion="user">
       <ScrollProgressIndicator />
-      <Navbar onOpenEnquiry={openEnquiry} />
+      <Navbar />
 
       <main className="relative z-10 bg-white overflow-x-clip">
         {/* Hero Section */}
@@ -356,18 +347,15 @@ export default function LeadershipDevelopmentCoachingClient() {
                 </p>
 
                 <div className="mt-8 flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5">
-                  <GlowButton
-                    type="button"
-                    trigger="hover"
-                    colors={["#4B4AEF", "#8A89FF"]}
-                    onClick={() => openEnquiry("HR Consulting")}
-                    className={`group !bg-[#1C1D24] !px-7 !py-3.5 text-[0.9375rem] !font-semibold shadow-pill transition-transform duration-200 ${
+                  <Link
+                href="/hire-talent"
+                className={`group inline-flex items-center justify-center gap-2 rounded-full bg-[#1C1D24] hover:bg-[#111218] text-white px-7 py-3.5 text-[0.9375rem] font-semibold shadow-pill transition-transform duration-200 ${
                       reducedMotion ? "" : "hover:-translate-y-0.5"
                     }`}
-                  >
+              >
                     Discuss Your Leadership Needs
                     <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
-                  </GlowButton>
+                  </Link>
 
                   <a
                     href="#full-spectrum-leadership"
@@ -583,14 +571,13 @@ export default function LeadershipDevelopmentCoachingClient() {
                         <div className="w-12 h-12 rounded-2xl bg-brand-primarySoft flex items-center justify-center shrink-0">
                           <Icon className="w-5 h-5 text-brand-primary" strokeWidth={2} />
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => openEnquiry("HR Consulting")}
-                          className="inline-flex items-center gap-1 rounded-full bg-white border border-slate-200/80 px-3.5 py-1.5 text-[0.75rem] font-semibold text-brand-ink hover:border-brand-primary hover:text-brand-primary transition-colors"
-                        >
+                        <Link
+                      href="/hire-talent"
+                      className="inline-flex items-center gap-1 rounded-full bg-white border border-slate-200/80 px-3.5 py-1.5 text-[0.75rem] font-semibold text-brand-ink hover:border-brand-primary hover:text-brand-primary transition-colors"
+                    >
                           Enquire
                           <ArrowRight className="w-3.5 h-3.5" />
-                        </button>
+                        </Link>
                       </div>
 
                       <h3 className="mt-5 font-heading text-xl sm:text-[1.3125rem] font-bold text-brand-ink">
@@ -654,23 +641,20 @@ export default function LeadershipDevelopmentCoachingClient() {
                 </p>
               </div>
               <div className="shrink-0">
-                <GlowButton
-                  type="button"
-                  trigger="hover"
-                  colors={["#4B4AEF", "#8A89FF"]}
-                  onClick={() => openEnquiry("HR Consulting")}
-                  className="!bg-[#1C1D24] !px-6 !py-3.5 text-[0.875rem] !font-semibold shadow-pill"
+                <Link
+                  href="/hire-talent"
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-[#1C1D24] hover:bg-[#111218] text-white px-6 py-3.5 text-[0.875rem] font-semibold shadow-pill transition-colors duration-200"
                 >
                   Discuss Your Leadership Strategy
                   <ArrowRight className="w-4 h-4" />
-                </GlowButton>
+                </Link>
               </div>
             </motion.div>
           </div>
         </section>
 
-        {/* Leadership Development Model */}
-        <section className="py-12 sm:py-16 px-5 sm:px-8 bg-brand-surface">
+        {/* Process */}
+        <section className="py-12 sm:py-16 px-5 sm:px-8 bg-white">
           <div className="max-w-[1320px] mx-auto">
             <motion.div
               variants={fadeUpVariant}
@@ -683,12 +667,8 @@ export default function LeadershipDevelopmentCoachingClient() {
                 Our Process
               </span>
               <h2 className="mt-4 font-heading text-3xl sm:text-[2.375rem] font-bold tracking-[-0.03em] text-brand-ink">
-                Leadership Development Model
+                How We Develop Organizational Leaders
               </h2>
-              <p className="mt-3.5 text-[0.96875rem] text-brand-inkMuted leading-relaxed">
-                A structured approach to building leadership capability and driving
-                sustainable organizational impact.
-              </p>
             </motion.div>
 
             <motion.div
@@ -696,13 +676,13 @@ export default function LeadershipDevelopmentCoachingClient() {
               initial="hidden"
               whileInView="visible"
               viewport={VIEWPORT_ONCE}
-              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"
             >
               {PROCESS_STEPS.map(({ step, title, text }) => (
                 <motion.article
                   key={step}
                   variants={cardItemVariant}
-                  className="rounded-[24px] bg-white border border-slate-200/75 p-7"
+                  className="rounded-[24px] bg-brand-surface border border-slate-200/75 p-6"
                 >
                   <div className="w-10 h-10 rounded-full bg-brand-primary text-white font-heading font-bold text-sm flex items-center justify-center">
                     {step}
@@ -719,8 +699,8 @@ export default function LeadershipDevelopmentCoachingClient() {
           </div>
         </section>
 
-        {/* Leadership at Every Level */}
-        <section className="py-12 sm:py-16 px-5 sm:px-8 bg-white">
+        {/* Leadership Levels */}
+        <section className="py-12 sm:py-16 px-5 sm:px-8 bg-brand-surface">
           <div className="max-w-[1320px] mx-auto">
             <motion.div
               variants={fadeUpVariant}
@@ -730,15 +710,11 @@ export default function LeadershipDevelopmentCoachingClient() {
               className="max-w-2xl mx-auto text-center mb-12"
             >
               <span className="inline-block rounded-full bg-brand-primarySoft px-3.5 py-1 text-[0.6875rem] font-semibold tracking-[0.08em] text-brand-primary uppercase">
-                Who We Develop
+                Target Cohorts
               </span>
               <h2 className="mt-4 font-heading text-3xl sm:text-[2.375rem] font-bold tracking-[-0.03em] text-brand-ink">
-                Leadership at Every Level
+                Leadership Levels We Support
               </h2>
-              <p className="mt-3.5 text-[0.96875rem] text-brand-inkMuted leading-relaxed">
-                From first-time managers to C-suite executives, we develop leaders
-                across all organizational levels.
-              </p>
             </motion.div>
 
             <motion.div
@@ -752,7 +728,7 @@ export default function LeadershipDevelopmentCoachingClient() {
                 <motion.article
                   key={title}
                   variants={cardItemVariant}
-                  className="rounded-[22px] bg-brand-surface border border-slate-200/75 p-6 text-center flex flex-col items-center"
+                  className="rounded-[22px] bg-white border border-slate-200/75 p-6 text-center flex flex-col items-center"
                 >
                   <div className="w-11 h-11 rounded-2xl bg-brand-primarySoft flex items-center justify-center">
                     <Icon className="w-5 h-5 text-brand-primary" strokeWidth={2} />
@@ -769,8 +745,8 @@ export default function LeadershipDevelopmentCoachingClient() {
           </div>
         </section>
 
-        {/* Why Virtus HR for Leadership Development */}
-        <section className="py-12 sm:py-16 px-5 sm:px-8 bg-brand-surface">
+        {/* Why Virtus HR Solutions */}
+        <section className="py-12 sm:py-16 px-5 sm:px-8 bg-white">
           <div className="max-w-[1320px] mx-auto">
             <motion.div
               variants={fadeUpVariant}
@@ -783,12 +759,8 @@ export default function LeadershipDevelopmentCoachingClient() {
                 Why Choose Us
               </span>
               <h2 className="mt-4 font-heading text-3xl sm:text-[2.375rem] font-bold tracking-[-0.03em] text-brand-ink">
-                Why Virtus HR for Leadership Development
+                Why Virtus HR Solutions
               </h2>
-              <p className="mt-3.5 text-[0.96875rem] text-brand-inkMuted leading-relaxed">
-                Experienced practitioners, proven coaching methodologies, and measurable
-                leadership impact.
-              </p>
             </motion.div>
 
             <motion.div
@@ -796,13 +768,13 @@ export default function LeadershipDevelopmentCoachingClient() {
               initial="hidden"
               whileInView="visible"
               viewport={VIEWPORT_ONCE}
-              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+              className="grid grid-cols-1 md:grid-cols-2 gap-6"
             >
               {WHY_VIRTUS.map(({ title, text, Icon }) => (
                 <motion.article
                   key={title}
                   variants={cardItemVariant}
-                  className="flex items-start gap-4 rounded-[22px] bg-white border border-slate-200/75 p-6"
+                  className="flex items-start gap-4 rounded-[22px] bg-brand-surface border border-slate-200/75 p-6"
                 >
                   <div className="w-11 h-11 rounded-2xl bg-brand-primarySoft flex items-center justify-center shrink-0">
                     <Icon className="w-5 h-5 text-brand-primary" strokeWidth={2} />
@@ -811,7 +783,7 @@ export default function LeadershipDevelopmentCoachingClient() {
                     <h3 className="font-heading text-lg font-bold text-brand-ink">
                       {title}
                     </h3>
-                    <p className="mt-1.5 text-[0.875rem] text-brand-inkMuted leading-relaxed">
+                    <p className="mt-1.5 text-[0.90625rem] text-brand-inkMuted leading-relaxed">
                       {text}
                     </p>
                   </div>
@@ -836,28 +808,24 @@ export default function LeadershipDevelopmentCoachingClient() {
           >
             <div className="max-w-2xl">
               <h2 className="font-heading text-2xl sm:text-[2.125rem] font-bold tracking-[-0.025em] leading-[1.15] text-brand-ink">
-                Develop Leaders Who Transform Organizations
+                Build Leaders Who Drive Sustainable Growth
               </h2>
               <p className="mt-3 text-[0.9375rem] text-brand-inkMuted leading-relaxed">
-                Partner with Virtus HR Solutions for leadership development and executive
-                coaching that builds capability, drives strategic impact, and creates
-                sustainable organizational success.
+                Partner with Virtus HR Solutions for executive coaching and
+                structured leadership development programmes.
               </p>
             </div>
 
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
-              <GlowButton
-                type="button"
-                trigger="hover"
-                colors={["#4B4AEF", "#8A89FF"]}
-                onClick={() => openEnquiry("HR Consulting")}
-                className={`group !bg-[#1C1D24] !px-7 !py-3.5 text-[0.875rem] !font-semibold shadow-pill transition-transform duration-200 ${
+              <Link
+                href="/hire-talent"
+                className={`group inline-flex items-center justify-center gap-2 rounded-full bg-[#1C1D24] hover:bg-[#111218] text-white px-7 py-3.5 text-[0.875rem] font-semibold shadow-pill transition-transform duration-200 ${
                   reducedMotion ? "" : "hover:-translate-y-0.5"
                 }`}
               >
                 Discuss Your Leadership Needs
                 <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
-              </GlowButton>
+              </Link>
               <Link
                 href="/contact"
                 className="inline-flex items-center justify-center rounded-full bg-white hover:bg-slate-50 text-brand-ink border border-brand-ink/25 px-7 py-3.5 text-[0.875rem] font-semibold transition-colors duration-200"
@@ -878,16 +846,9 @@ export default function LeadershipDevelopmentCoachingClient() {
         <Footer
           footerRef={footerRef}
           revealRef={footerRevealRef}
-          onOpenEnquiry={openEnquiry}
           onOpenResume={openResume}
         />
       </div>
-
-      <EnquiryModal
-        open={enquiryOpen}
-        defaultService={enquiryService}
-        onClose={() => setEnquiryOpen(false)}
-      />
       <ResumeModal
         open={resumeOpen}
         defaultRole={resumeRole}

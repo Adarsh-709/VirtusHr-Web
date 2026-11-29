@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { MotionConfig, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
@@ -27,11 +28,9 @@ import {
 import Navbar from "@/components/Navbar";
 import ScrollProgressIndicator from "@/components/ScrollProgressIndicator";
 import Footer from "@/components/Footer";
-import EnquiryModal from "@/components/EnquiryModal";
 import ResumeModal from "@/components/ResumeModal";
 import DottedIndiaMap from "@/components/DottedIndiaMap";
 import { FloatingHex3D } from "@/components/BrandMarks";
-import { GlowButton } from "@/components/ui/glow-button";
 import {
   EASE_OUT_QUINT,
   VIEWPORT_ONCE,
@@ -218,9 +217,6 @@ function LeaderAvatar({
 export default function AboutClient() {
   const reducedMotion = Boolean(useReducedMotion());
 
-  const [enquiryOpen, setEnquiryOpen] = useState(false);
-  const [enquiryService, setEnquiryService] = useState("HR Consulting");
-
   const [resumeOpen, setResumeOpen] = useState(false);
   const [resumeRole, setResumeRole] = useState("General Candidate Registration");
 
@@ -247,11 +243,6 @@ export default function AboutClient() {
     return () => observer.disconnect();
   }, []);
 
-  const openEnquiry = (service = "HR Consulting") => {
-    setEnquiryService(service);
-    setEnquiryOpen(true);
-  };
-
   const openResume = (role = "General Candidate Registration") => {
     setResumeRole(role);
     setResumeOpen(true);
@@ -259,7 +250,7 @@ export default function AboutClient() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <Navbar onOpenEnquiry={openEnquiry} />
+      <Navbar />
       <ScrollProgressIndicator />
 
       <main className="relative z-10 bg-white">
@@ -614,20 +605,24 @@ export default function AboutClient() {
                   </div>
 
                   <div className="mt-5 pt-4 border-t border-slate-200/70">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        action === "resume"
-                          ? openResume(service)
-                          : openEnquiry(service)
-                      }
-                      className="inline-flex items-center gap-1.5 text-[0.84375rem] font-semibold text-brand-ink group-hover:text-brand-primary transition-colors after:absolute after:inset-0"
-                    >
-                      <span>
-                        {action === "resume" ? "Submit your profile" : `Enquire about ${title}`}
-                      </span>
-                      <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
-                    </button>
+                    {action === "resume" ? (
+                      <button
+                        type="button"
+                        onClick={() => openResume(service)}
+                        className="inline-flex items-center gap-1.5 text-[0.84375rem] font-semibold text-brand-ink group-hover:text-brand-primary transition-colors after:absolute after:inset-0"
+                      >
+                        <span>Submit your profile</span>
+                        <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+                      </button>
+                    ) : (
+                      <Link
+                        href="/hire-talent"
+                        className="inline-flex items-center gap-1.5 text-[0.84375rem] font-semibold text-brand-ink group-hover:text-brand-primary transition-colors after:absolute after:inset-0"
+                      >
+                        <span>Enquire about {title}</span>
+                        <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+                      </Link>
+                    )}
                   </div>
                 </motion.article>
               ))}
@@ -760,18 +755,15 @@ export default function AboutClient() {
             </div>
 
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
-              <GlowButton
-                type="button"
-                trigger="hover"
-                colors={["#4B4AEF", "#8A89FF"]}
-                onClick={() => openEnquiry("HR Consulting")}
-                className={`group !bg-[#1C1D24] !px-7 !py-3.5 text-[0.875rem] !font-semibold shadow-pill transition-transform duration-200 ${
+              <Link
+                href="/hire-talent"
+                className={`group inline-flex items-center justify-center gap-2 rounded-full bg-[#1C1D24] hover:bg-[#111218] text-white px-7 py-3.5 text-[0.875rem] font-semibold shadow-pill transition-all duration-200 ${
                   reducedMotion ? "" : "hover:-translate-y-0.5"
                 }`}
               >
                 Talk to an HR Consultant
                 <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
-              </GlowButton>
+              </Link>
               <a
                 href="#contact"
                 className="inline-flex items-center justify-center rounded-full bg-white hover:bg-slate-50 text-brand-ink border border-brand-ink/25 px-7 py-3.5 text-[0.875rem] font-semibold transition-colors duration-200"
@@ -792,16 +784,10 @@ export default function AboutClient() {
         <Footer
           footerRef={footerRef}
           revealRef={footerRevealRef}
-          onOpenEnquiry={openEnquiry}
           onOpenResume={openResume}
         />
       </div>
 
-      <EnquiryModal
-        open={enquiryOpen}
-        defaultService={enquiryService}
-        onClose={() => setEnquiryOpen(false)}
-      />
       <ResumeModal
         open={resumeOpen}
         defaultRole={resumeRole}

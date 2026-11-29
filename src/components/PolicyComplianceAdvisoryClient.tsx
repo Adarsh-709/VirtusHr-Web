@@ -22,11 +22,9 @@ import {
 import Navbar from "@/components/Navbar";
 import ScrollProgressIndicator from "@/components/ScrollProgressIndicator";
 import Footer from "@/components/Footer";
-import EnquiryModal from "@/components/EnquiryModal";
 import ResumeModal from "@/components/ResumeModal";
 import DottedIndiaMap from "@/components/DottedIndiaMap";
 import { FloatingHex3D } from "@/components/BrandMarks";
-import { GlowButton } from "@/components/ui/glow-button";
 import {
   EASE_OUT_QUINT,
   VIEWPORT_ONCE,
@@ -164,8 +162,6 @@ const WHY_VIRTUS = [
 ];
 
 export default function PolicyComplianceAdvisoryClient() {
-  const [enquiryOpen, setEnquiryOpen] = useState(false);
-  const [enquiryService, setEnquiryService] = useState("Policy & Compliance");
   const [resumeOpen, setResumeOpen] = useState(false);
   const [resumeRole, setResumeRole] = useState("");
   const [footerHeight, setFooterHeight] = useState(0);
@@ -173,11 +169,6 @@ export default function PolicyComplianceAdvisoryClient() {
   const footerRef = useRef<HTMLElement>(null);
   const footerRevealRef = useRef<HTMLDivElement>(null);
   const reducedMotion = Boolean(useReducedMotion());
-
-  const openEnquiry = (service = "Policy & Compliance") => {
-    setEnquiryService(service);
-    setEnquiryOpen(true);
-  };
 
   const openResume = (role = "") => {
     setResumeRole(role);
@@ -204,7 +195,7 @@ export default function PolicyComplianceAdvisoryClient() {
   return (
     <MotionConfig reducedMotion="user">
       <ScrollProgressIndicator />
-      <Navbar onOpenEnquiry={openEnquiry} />
+      <Navbar />
 
       <main className="relative z-10 bg-white overflow-x-clip">
         {/* Hero Section */}
@@ -247,18 +238,15 @@ export default function PolicyComplianceAdvisoryClient() {
                 </p>
 
                 <div className="mt-8 flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5">
-                  <GlowButton
-                    type="button"
-                    trigger="hover"
-                    colors={["#4B4AEF", "#8A89FF"]}
-                    onClick={() => openEnquiry("Policy & Compliance")}
-                    className={`group !bg-[#1C1D24] !px-7 !py-3.5 text-[0.9375rem] !font-semibold shadow-pill transition-transform duration-200 ${
+                  <Link
+                href="/hire-talent"
+                className={`group inline-flex items-center justify-center gap-2 rounded-full bg-[#1C1D24] hover:bg-[#111218] text-white px-7 py-3.5 text-[0.9375rem] font-semibold shadow-pill transition-transform duration-200 ${
                       reducedMotion ? "" : "hover:-translate-y-0.5"
                     }`}
-                  >
+              >
                     Talk to an HR Consultant
                     <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
-                  </GlowButton>
+                  </Link>
 
                   <a
                     href="#advisory-coverage"
@@ -601,18 +589,15 @@ export default function PolicyComplianceAdvisoryClient() {
             </div>
 
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
-              <GlowButton
-                type="button"
-                trigger="hover"
-                colors={["#4B4AEF", "#8A89FF"]}
-                onClick={() => openEnquiry("Policy & Compliance")}
-                className={`group !bg-[#1C1D24] !px-7 !py-3.5 text-[0.875rem] !font-semibold shadow-pill transition-transform duration-200 ${
+              <Link
+                href="/hire-talent"
+                className={`group inline-flex items-center justify-center gap-2 rounded-full bg-[#1C1D24] hover:bg-[#111218] text-white px-7 py-3.5 text-[0.875rem] font-semibold shadow-pill transition-transform duration-200 ${
                   reducedMotion ? "" : "hover:-translate-y-0.5"
                 }`}
               >
                 Talk to an HR Consultant
                 <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
-              </GlowButton>
+              </Link>
               <Link
                 href="/contact"
                 className="inline-flex items-center justify-center rounded-full bg-white hover:bg-slate-50 text-brand-ink border border-brand-ink/25 px-7 py-3.5 text-[0.875rem] font-semibold transition-colors duration-200"
@@ -633,16 +618,9 @@ export default function PolicyComplianceAdvisoryClient() {
         <Footer
           footerRef={footerRef}
           revealRef={footerRevealRef}
-          onOpenEnquiry={openEnquiry}
           onOpenResume={openResume}
         />
       </div>
-
-      <EnquiryModal
-        open={enquiryOpen}
-        defaultService={enquiryService}
-        onClose={() => setEnquiryOpen(false)}
-      />
       <ResumeModal
         open={resumeOpen}
         defaultRole={resumeRole}

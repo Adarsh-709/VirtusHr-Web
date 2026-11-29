@@ -19,7 +19,6 @@ import { GlowButton } from "@/components/ui/glow-button";
 import { EASE_OUT_QUINT } from "@/lib/motion";
 
 interface HeroProps {
-  onOpenEnquiry: (defaultService?: string) => void;
   onOpenResume: (defaultRole?: string) => void;
 }
 
@@ -564,7 +563,7 @@ function FloatingBrandShape({
   );
 }
 
-export default function Hero({ onOpenEnquiry, onOpenResume }: HeroProps) {
+export default function Hero({ onOpenResume }: HeroProps) {
   const reducedMotion = Boolean(useReducedMotion());
   const [activeTab, setActiveTab] = useState<HeroAudienceTab>("careers");
   const [direction, setDirection] = useState<1 | -1>(1);
@@ -1045,24 +1044,26 @@ export default function Hero({ onOpenEnquiry, onOpenResume }: HeroProps) {
                 variants={itemVariants}
                 className="mt-9 flex flex-col sm:flex-row items-center justify-center gap-4 w-full sm:w-auto"
               >
-                <GlowButton
-                  type="button"
-                  trigger="hover"
-                  colors={["#4B4AEF", "#8A89FF"]}
-                  onClick={() =>
-                    currentTab.id === "careers"
-                      ? onOpenResume("General Candidate Registration")
-                      : onOpenEnquiry("Hire from India")
-                  }
-                  className="group w-full sm:w-auto !bg-[#1C1D24] !px-8 !py-4 text-[0.90625rem] !font-semibold shadow-[0_14px_28px_-12px_rgba(22,24,34,0.45)] transition-transform duration-200 hover:-translate-y-0.5"
-                >
-                  {currentTab.id === "careers" ? (
+                {currentTab.id === "careers" ? (
+                  <GlowButton
+                    type="button"
+                    trigger="hover"
+                    colors={["#4B4AEF", "#8A89FF"]}
+                    onClick={() => onOpenResume("General Candidate Registration")}
+                    className="group w-full sm:w-auto !bg-[#1C1D24] !px-8 !py-4 text-[0.90625rem] !font-semibold shadow-[0_14px_28px_-12px_rgba(22,24,34,0.45)] transition-transform duration-200 hover:-translate-y-0.5"
+                  >
                     <ThumbsUp className="w-4 h-4 transition-transform duration-200 group-hover:-rotate-6" />
-                  ) : (
+                    {currentTab.primaryLabel}
+                  </GlowButton>
+                ) : (
+                  <Link
+                    href="/hire-talent"
+                    className="group w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-full bg-[#1C1D24] hover:bg-[#111218] text-white px-8 py-4 text-[0.90625rem] font-semibold shadow-[0_14px_28px_-12px_rgba(22,24,34,0.45)] transition-all duration-200 hover:-translate-y-0.5"
+                  >
                     <Users className="w-4 h-4 transition-transform duration-200 group-hover:scale-105" />
-                  )}
-                  {currentTab.primaryLabel}
-                </GlowButton>
+                    {currentTab.primaryLabel}
+                  </Link>
+                )}
 
                 <Link
                   href={currentTab.secondaryHref}

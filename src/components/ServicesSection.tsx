@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
@@ -20,10 +21,6 @@ import {
   fadeUpVariant,
   staggerContainer,
 } from "@/lib/motion";
-
-interface ServicesSectionProps {
-  onSelectService: (serviceTitle: string) => void;
-}
 
 const CARD_SURFACES: Record<ServiceItem["id"], string> = {
   "hr-consulting": "bg-[#FDECEF] border-[#F6D5DC]/75",
@@ -196,9 +193,7 @@ function ServicePreviewPanel({ id }: { id: ServiceItem["id"] }) {
   return <OnboardingPreview />;
 }
 
-export default function ServicesSection({
-  onSelectService,
-}: ServicesSectionProps) {
+export default function ServicesSection() {
   const reducedMotion = Boolean(useReducedMotion());
 
   return (
@@ -298,14 +293,13 @@ export default function ServicesSection({
                   </p>
 
                   <div className="mt-4">
-                    <button
-                      type="button"
-                      onClick={() => onSelectService(service.title)}
+                    <Link
+                      href="/hire-talent"
                       className="inline-flex items-center gap-1.5 text-[0.84375rem] font-semibold text-brand-ink group-hover:text-brand-primary transition-colors duration-200 focus:outline-none focus-visible:underline after:absolute after:inset-0 after:z-10"
                     >
                       <span>Explore {service.title}</span>
                       <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
-                    </button>
+                    </Link>
                   </div>
                 </div>
 

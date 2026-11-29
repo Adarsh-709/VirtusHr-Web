@@ -1,18 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import { VIEWPORT_ONCE, fadeUpVariant } from "@/lib/motion";
 
 interface CtaBannerProps {
-  onOpenEnquiry: (defaultService?: string) => void;
   onOpenResume: (defaultRole?: string) => void;
 }
 
-export default function CtaBanner({
-  onOpenEnquiry,
-  onOpenResume,
-}: CtaBannerProps) {
+export default function CtaBanner({ onOpenResume }: CtaBannerProps) {
   return (
     <section className="relative z-10 py-16 lg:py-20 px-5 sm:px-8 bg-white">
       <motion.div
@@ -40,14 +37,13 @@ export default function CtaBanner({
         </div>
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
-          <button
-            type="button"
-            onClick={() => onOpenEnquiry("HR Consulting")}
+          <Link
+            href="/hire-talent"
             className="group inline-flex items-center justify-center gap-2 rounded-full bg-brand-primary hover:bg-brand-primaryHover text-white px-7 py-3.5 text-[0.875rem] font-semibold shadow-pill transition-all duration-200 hover:-translate-y-0.5"
           >
             Hire a talent
             <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
-          </button>
+          </Link>
           <button
             type="button"
             onClick={() => onOpenResume("General Candidate Registration")}
