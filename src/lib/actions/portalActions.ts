@@ -438,3 +438,78 @@ export async function updateRecruiterNotesAction(
   revalidatePath("/admin", "layout");
   return { success: true };
 }
+
+/**
+ * Permanently deletes a recruiter requisition record and its stored JD document
+ * (if present) from private Supabase Storage. Fails closed for non-admin callers.
+ */
+export async function deleteRecruiterRequestAction(
+  requestId: string
+): Promise<PortalMutationResult> {
+  const adminUser = await requireAdminUser();
+  if (!adminUser) return { success: false, error: "Unauthorized" };
+
+  if (!UUID_RE.test(requestId)) {
+    return { success: false, error: "Invalid requisition identifier." };
+  }
+
+  const adminSupabase = createAdminClient();
+  const { data: reqRow, error: fetchError } = await adminSupabase
+    .from("recruiter_requests")
+    .select("id, jd_file_url")
+    .eq("id", requestId)
+    .maybeSingle();
+
+  if (fetchError) {
+    console.error(
+      "[deleteRecruiterRequestAction] Lookup failed:",
+      fetchError.message
+    );
+    return { success: false, error: "Could not locate requisition record." };
+  }
+
+  if (!reqRow) {
+    return { success: false, error: "Requisition not found." };
+  }
+
+  const jdPath =
+    typeof reqRow.jd_file_url === "string" ? reqRow.jd_file_url.trim() : "";
+
+  if (jdPath) {
+    if (jdPath.startsWith("jds/") && isValidDocumentPath(jdPath)) {
+      const { error: storageError } = await adminSupabase.storage
+        .from(DOCUMENTS_BUCKET)
+        .remove([jdPath]);
+
+      if (storageError) {
+        console.warn(
+          "[deleteRecruiterRequestAction] Storage JD removal warning (continuing delete):",
+          storageError.message
+        );
+      }
+    } else {
+      console.warn(
+        "[deleteRecruiterRequestAction] Skipping unexpected JD path:",
+        jdPath
+      );
+    }
+  }
+
+  const { error: deleteError } = await adminSupabase
+    .from("recruiter_requests")
+    .delete()
+    .eq("id", requestId);
+
+  if (deleteError) {
+    console.error(
+      "[deleteRecruiterRequestAction] Delete failed:",
+      deleteError.message
+    );
+    return { success: false, error: "Could not delete requisition." };
+  }
+
+  revalidatePath("/admin");
+  revalidatePath("/admin/recruiters");
+  revalidatePath("/admin", "layout");
+  return { success: true };
+}

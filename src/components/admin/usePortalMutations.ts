@@ -4,6 +4,7 @@ import { useCallback, type Dispatch, type SetStateAction } from "react";
 import { useAdminData } from "@/components/admin/AdminContext";
 import {
   deleteCandidateAction,
+  deleteRecruiterRequestAction,
   updateCandidateNotesAction,
   updateCandidateStatusAction,
   updateRecruiterNotesAction,
@@ -86,7 +87,7 @@ export function useRecruiterMutations(
   recruiters: RecruiterRequest[],
   setRecruiters: Dispatch<SetStateAction<RecruiterRequest[]>>
 ) {
-  const { patchRecruiter } = useAdminData();
+  const { patchRecruiter, removeRecruiter } = useAdminData();
 
   const applyPatch = useCallback(
     async (
@@ -126,5 +127,21 @@ export function useRecruiterMutations(
     [applyPatch]
   );
 
-  return { handleUpdateRecruiterStatus, handleSaveRecruiterNotes };
+  const handleDeleteRecruiter = useCallback(
+    async (id: string): Promise<PortalMutationResult> => {
+      const result = await deleteRecruiterRequestAction(id);
+      if (result.success) {
+        setRecruiters((prev) => prev.filter((r) => r.id !== id));
+        removeRecruiter(id);
+      }
+      return result;
+    },
+    [setRecruiters, removeRecruiter]
+  );
+
+  return {
+    handleUpdateRecruiterStatus,
+    handleSaveRecruiterNotes,
+    handleDeleteRecruiter,
+  };
 }

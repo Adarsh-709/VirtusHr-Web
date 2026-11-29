@@ -16,6 +16,7 @@ interface AdminContextValue {
   patchCandidate: (id: string, patch: Partial<Candidate>) => void;
   removeCandidate: (id: string) => void;
   patchRecruiter: (id: string, patch: Partial<RecruiterRequest>) => void;
+  removeRecruiter: (id: string) => void;
 }
 
 const AdminContext = createContext<AdminContextValue | null>(null);
@@ -63,6 +64,10 @@ export function AdminProvider({
     []
   );
 
+  const removeRecruiter = useCallback((id: string) => {
+    setRecruiters((prev) => prev.filter((r) => r.id !== id));
+  }, []);
+
   const value = useMemo<AdminContextValue>(
     () => ({
       candidates,
@@ -70,8 +75,16 @@ export function AdminProvider({
       patchCandidate,
       removeCandidate,
       patchRecruiter,
+      removeRecruiter,
     }),
-    [candidates, recruiters, patchCandidate, removeCandidate, patchRecruiter]
+    [
+      candidates,
+      recruiters,
+      patchCandidate,
+      removeCandidate,
+      patchRecruiter,
+      removeRecruiter,
+    ]
   );
 
   return (
