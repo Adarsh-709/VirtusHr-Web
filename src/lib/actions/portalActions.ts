@@ -316,6 +316,77 @@ export async function updateCandidateNotesAction(
   return { success: true };
 }
 
+/**
+ * Permanently deletes a candidate record and its uploaded resume object (if present)
+ * from private Supabase Storage. Fails closed for non-admin callers.
+ */
+export async function deleteCandidateAction(
+  candidateId: string
+): Promise<PortalMutationResult> {
+  const adminUser = await requireAdminUser();
+  if (!adminUser) return { success: false, error: "Unauthorized" };
+
+  if (!UUID_RE.test(candidateId)) {
+    return { success: false, error: "Invalid candidate identifier." };
+  }
+
+  const adminSupabase = createAdminClient();
+  const { data: candidateRow, error: fetchError } = await adminSupabase
+    .from("candidates")
+    .select("id, resume_url")
+    .eq("id", candidateId)
+    .maybeSingle();
+
+  if (fetchError) {
+    console.error("[deleteCandidateAction] Lookup failed:", fetchError.message);
+    return { success: false, error: "Could not locate candidate record." };
+  }
+
+  if (!candidateRow) {
+    return { success: false, error: "Candidate not found." };
+  }
+
+  const resumePath =
+    typeof candidateRow.resume_url === "string"
+      ? candidateRow.resume_url.trim()
+      : "";
+
+  if (resumePath) {
+    if (resumePath.startsWith("resumes/") && isValidDocumentPath(resumePath)) {
+      const { error: storageError } = await adminSupabase.storage
+        .from(DOCUMENTS_BUCKET)
+        .remove([resumePath]);
+
+      if (storageError) {
+        console.warn(
+          "[deleteCandidateAction] Storage resume removal warning (continuing delete):",
+          storageError.message
+        );
+      }
+    } else {
+      console.warn(
+        "[deleteCandidateAction] Skipping unexpected resume path:",
+        resumePath
+      );
+    }
+  }
+
+  const { error: deleteError } = await adminSupabase
+    .from("candidates")
+    .delete()
+    .eq("id", candidateId);
+
+  if (deleteError) {
+    console.error("[deleteCandidateAction] Delete failed:", deleteError.message);
+    return { success: false, error: "Could not delete candidate." };
+  }
+
+  revalidatePath("/admin");
+  revalidatePath("/admin/candidates");
+  revalidatePath("/admin", "layout");
+  return { success: true };
+}
+
 export async function updateRecruiterStatusAction(
   id: string,
   status: RecruiterRequest["status"]

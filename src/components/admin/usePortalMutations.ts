@@ -3,6 +3,7 @@
 import { useCallback, type Dispatch, type SetStateAction } from "react";
 import { useAdminData } from "@/components/admin/AdminContext";
 import {
+  deleteCandidateAction,
   updateCandidateNotesAction,
   updateCandidateStatusAction,
   updateRecruiterNotesAction,
@@ -21,7 +22,7 @@ export function useCandidateMutations(
   candidates: Candidate[],
   setCandidates: Dispatch<SetStateAction<Candidate[]>>
 ) {
-  const { patchCandidate } = useAdminData();
+  const { patchCandidate, removeCandidate } = useAdminData();
 
   const applyPatch = useCallback(
     async (
@@ -61,7 +62,23 @@ export function useCandidateMutations(
     [applyPatch]
   );
 
-  return { handleUpdateCandidateStatus, handleSaveCandidateNotes };
+  const handleDeleteCandidate = useCallback(
+    async (id: string): Promise<PortalMutationResult> => {
+      const result = await deleteCandidateAction(id);
+      if (result.success) {
+        setCandidates((prev) => prev.filter((c) => c.id !== id));
+        removeCandidate(id);
+      }
+      return result;
+    },
+    [setCandidates, removeCandidate]
+  );
+
+  return {
+    handleUpdateCandidateStatus,
+    handleSaveCandidateNotes,
+    handleDeleteCandidate,
+  };
 }
 
 /** Optimistically updates requisition fields in local + context state and rolls back on failure. */

@@ -14,6 +14,7 @@ interface AdminContextValue {
   candidates: Candidate[];
   recruiters: RecruiterRequest[];
   patchCandidate: (id: string, patch: Partial<Candidate>) => void;
+  removeCandidate: (id: string) => void;
   patchRecruiter: (id: string, patch: Partial<RecruiterRequest>) => void;
 }
 
@@ -49,6 +50,10 @@ export function AdminProvider({
     []
   );
 
+  const removeCandidate = useCallback((id: string) => {
+    setCandidates((prev) => prev.filter((c) => c.id !== id));
+  }, []);
+
   const patchRecruiter = useCallback(
     (id: string, patch: Partial<RecruiterRequest>) => {
       setRecruiters((prev) =>
@@ -63,9 +68,10 @@ export function AdminProvider({
       candidates,
       recruiters,
       patchCandidate,
+      removeCandidate,
       patchRecruiter,
     }),
-    [candidates, recruiters, patchCandidate, patchRecruiter]
+    [candidates, recruiters, patchCandidate, removeCandidate, patchRecruiter]
   );
 
   return (
