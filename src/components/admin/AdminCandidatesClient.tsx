@@ -13,6 +13,7 @@ import CandidateDetailDrawer from "@/components/admin/CandidateDetailDrawer";
 import {
   CANDIDATE_AVAILABILITIES,
   CANDIDATE_STATUSES,
+  formatCandidateLocation,
 } from "@/components/admin/adminStyles";
 import { useCandidateMutations } from "@/components/admin/usePortalMutations";
 import type {
@@ -43,6 +44,11 @@ export default function AdminCandidatesClient({
   useEffect(() => {
     setCandidates(initialCandidates);
   }, [initialCandidates]);
+
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("q");
+    if (q) setSearchQuery(q);
+  }, []);
 
   const { handleUpdateCandidateStatus, handleSaveCandidateNotes } =
     useCandidateMutations(candidates, setCandidates);
@@ -114,6 +120,7 @@ export default function AdminCandidatesClient({
       return (
         c.fullName.toLowerCase().includes(q) ||
         c.currentJobTitle.toLowerCase().includes(q) ||
+        formatCandidateLocation(c).toLowerCase().includes(q) ||
         c.currentCityState.toLowerCase().includes(q) ||
         c.industry.toLowerCase().includes(q) ||
         c.preferredIndustry.toLowerCase().includes(q) ||
@@ -160,7 +167,7 @@ export default function AdminCandidatesClient({
                 setStatusFilter("All");
                 setAvailabilityFilter("All");
               }}
-              className="inline-flex items-center px-[16px] py-[8px] rounded-lg bg-[#F3F4FF] text-[#4B4AEF] text-[13px] font-medium hover:bg-[#E7E9FF] transition-colors"
+              className="inline-flex items-center px-[16px] py-[8px] rounded-lg bg-indigo-50 dark:bg-indigo-500/15 text-[#4B4AEF] dark:text-indigo-300 text-[13px] font-medium hover:bg-indigo-100 dark:hover:bg-indigo-500/25 transition-colors"
             >
               Reset filters
             </button>

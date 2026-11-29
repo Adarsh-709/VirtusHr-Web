@@ -38,7 +38,7 @@ export default function SignedDocumentRow({
 
   if (!filePath) {
     return (
-      <div className="rounded-xl border border-dashed border-[#DCE0EB] bg-[#FAFBFD] px-[14px] py-[14px] text-[12.5px] text-[#8E95AA]">
+      <div className="rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900/70 px-[14px] py-[14px] text-[12.5px] text-zinc-500 dark:text-zinc-400">
         {emptyLabel}
       </div>
     );
@@ -83,16 +83,16 @@ export default function SignedDocumentRow({
 
   return (
     <div className="space-y-[8px]">
-      <div className="rounded-xl border border-[#ECEEF4] bg-[#FAFBFD] p-[14px] flex flex-wrap items-center justify-between gap-[12px]">
+      <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 p-[14px] flex flex-wrap items-center justify-between gap-[12px]">
         <div className="flex items-center gap-[10px] min-w-0">
-          <div className="w-[36px] h-[36px] rounded-lg bg-[#F3F4FF] text-[#4B4AEF] flex items-center justify-center shrink-0">
+          <div className="w-[36px] h-[36px] rounded-lg bg-indigo-50 dark:bg-indigo-500/15 text-[#4B4AEF] dark:text-indigo-300 flex items-center justify-center shrink-0">
             <FileText className="w-[16px] h-[16px]" />
           </div>
           <div className="min-w-0">
-            <p className="text-[13px] font-semibold text-[#161822] truncate">
+            <p className="text-[13px] font-semibold text-zinc-950 dark:text-zinc-100 truncate">
               {fileName ?? fallbackTitle}
             </p>
-            <p className="text-[11.5px] text-[#8E95AA]">
+            <p className="text-[11.5px] text-zinc-500 dark:text-zinc-400">
               {fileName
                 ? getResumeFormatLabel(fileName)
                 : fallbackFormatLabel}
@@ -124,7 +124,7 @@ export default function SignedDocumentRow({
       {error && (
         <div
           role="alert"
-          className="flex items-center gap-[7px] rounded-xl bg-red-50 border border-red-200/80 px-[12px] py-[8px] text-[12px] text-red-700"
+          className="flex items-center gap-[7px] rounded-xl bg-red-50 dark:bg-rose-500/10 border border-red-200/80 dark:border-rose-500/30 px-[12px] py-[8px] text-[12px] text-red-700 dark:text-rose-300"
         >
           <AlertCircle className="w-[14px] h-[14px] shrink-0" />
           <span>{error}</span>

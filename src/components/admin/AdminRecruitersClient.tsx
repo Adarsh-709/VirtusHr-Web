@@ -47,6 +47,11 @@ export default function AdminRecruitersClient({
     setRecruiters(initialRequisitions);
   }, [initialRequisitions]);
 
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("q");
+    if (q) setSearchQuery(q);
+  }, []);
+
   const { handleUpdateRecruiterStatus, handleSaveRecruiterNotes } =
     useRecruiterMutations(recruiters, setRecruiters);
 
@@ -187,7 +192,7 @@ export default function AdminRecruitersClient({
                 setWorkModeFilter("All");
                 setIndustryFilter("All");
               }}
-              className="inline-flex items-center px-[16px] py-[8px] rounded-lg bg-[#F3F4FF] text-[#4B4AEF] text-[13px] font-medium hover:bg-[#E7E9FF] transition-colors"
+              className="inline-flex items-center px-[16px] py-[8px] rounded-lg bg-indigo-50 dark:bg-indigo-500/15 text-[#4B4AEF] dark:text-indigo-300 text-[13px] font-medium hover:bg-indigo-100 dark:hover:bg-indigo-500/25 transition-colors"
             >
               Reset filters
             </button>

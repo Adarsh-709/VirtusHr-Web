@@ -157,6 +157,8 @@ export async function fetchCandidatesAction(): Promise<Candidate[]> {
     email: String(row.email ?? ""),
     phone: String(row.phone ?? ""),
     currentCityState: String(row.current_city_state ?? ""),
+    currentCity: row.current_city ? String(row.current_city) : null,
+    currentState: row.current_state ? String(row.current_state) : null,
     nationality: String(row.nationality ?? ""),
     highestQualification: String(row.highest_qualification ?? ""),
     totalExperience: String(row.total_experience ?? ""),

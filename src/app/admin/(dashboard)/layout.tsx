@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { AdminProvider } from "@/components/admin/AdminContext";
 import AdminIdleTimeout from "@/components/admin/AdminIdleTimeout";
 import AdminShell from "@/components/admin/AdminShell";
+import { AdminThemeProvider } from "@/components/admin/AdminThemeContext";
 import {
   fetchCandidatesAction,
   fetchRecruiterRequestsAction,
@@ -66,17 +67,19 @@ export default async function AdminLayout({
     .slice(0, 5);
 
   return (
-    <AdminProvider
-      initialCandidates={candidates}
-      initialRequisitions={requisitions}
-    >
-      <AdminIdleTimeout />
-      <AdminShell
-        adminEmail={adminUser.email ?? "admin@virtushrsolutions.com"}
-        recentActivity={combinedActivity}
+    <AdminThemeProvider>
+      <AdminProvider
+        initialCandidates={candidates}
+        initialRequisitions={requisitions}
       >
-        {children}
-      </AdminShell>
-    </AdminProvider>
+        <AdminIdleTimeout />
+        <AdminShell
+          adminEmail={adminUser.email ?? "admin@virtushrsolutions.com"}
+          recentActivity={combinedActivity}
+        >
+          {children}
+        </AdminShell>
+      </AdminProvider>
+    </AdminThemeProvider>
   );
 }

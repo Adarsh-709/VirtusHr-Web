@@ -30,6 +30,8 @@ export interface Candidate {
   email: string;
   phone: string;
   currentCityState: string;
+  currentCity?: string | null;
+  currentState?: string | null;
   nationality: string;
   // Professional Details
   highestQualification: string;

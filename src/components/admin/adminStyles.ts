@@ -46,28 +46,28 @@ export const CANDIDATE_STATUS_STYLES: Record<
   { pill: string; dot: string }
 > = {
   New: {
-    pill: "bg-[#F3F4FF] text-[#4B4AEF]",
-    dot: "bg-[#4B4AEF]",
+    pill: "bg-[#F3F4FF] text-[#4B4AEF] dark:bg-indigo-500/15 dark:text-indigo-300",
+    dot: "bg-[#4B4AEF] dark:bg-indigo-400",
   },
   Reviewing: {
-    pill: "bg-[#FFF8EB] text-[#B4690E]",
-    dot: "bg-[#D99B26]",
+    pill: "bg-[#FFF8EB] text-[#B4690E] dark:bg-amber-500/15 dark:text-amber-300",
+    dot: "bg-[#D99B26] dark:bg-amber-400",
   },
   Shortlisted: {
-    pill: "bg-[#EEF7FF] text-[#1E6BB8]",
-    dot: "bg-[#3B82F6]",
+    pill: "bg-[#EEF7FF] text-[#1E6BB8] dark:bg-sky-500/15 dark:text-sky-300",
+    dot: "bg-[#3B82F6] dark:bg-sky-400",
   },
   Interviewing: {
-    pill: "bg-[#F6F2FF] text-[#6D3FD6]",
-    dot: "bg-[#8B5CF6]",
+    pill: "bg-[#F6F2FF] text-[#6D3FD6] dark:bg-violet-500/15 dark:text-violet-300",
+    dot: "bg-[#8B5CF6] dark:bg-violet-400",
   },
   Placed: {
-    pill: "bg-[#ECF9F2] text-[#1F7A4D]",
-    dot: "bg-[#2EA66B]",
+    pill: "bg-[#ECF9F2] text-[#1F7A4D] dark:bg-emerald-500/15 dark:text-emerald-300",
+    dot: "bg-[#2EA66B] dark:bg-emerald-400",
   },
   Rejected: {
-    pill: "bg-[#FDF1F2] text-[#B2414C]",
-    dot: "bg-[#D96873]",
+    pill: "bg-[#FDF1F2] text-[#B2414C] dark:bg-rose-500/15 dark:text-rose-300",
+    dot: "bg-[#D96873] dark:bg-rose-400",
   },
 };
 
@@ -76,24 +76,24 @@ export const RECRUITER_STATUS_STYLES: Record<
   { pill: string; dot: string }
 > = {
   New: {
-    pill: "bg-[#F3F4FF] text-[#4B4AEF]",
-    dot: "bg-[#4B4AEF]",
+    pill: "bg-[#F3F4FF] text-[#4B4AEF] dark:bg-indigo-500/15 dark:text-indigo-300",
+    dot: "bg-[#4B4AEF] dark:bg-indigo-400",
   },
   Contacted: {
-    pill: "bg-[#FFF8EB] text-[#B4690E]",
-    dot: "bg-[#D99B26]",
+    pill: "bg-[#FFF8EB] text-[#B4690E] dark:bg-amber-500/15 dark:text-amber-300",
+    dot: "bg-[#D99B26] dark:bg-amber-400",
   },
   Sourcing: {
-    pill: "bg-[#EEF7FF] text-[#1E6BB8]",
-    dot: "bg-[#3B82F6]",
+    pill: "bg-[#EEF7FF] text-[#1E6BB8] dark:bg-sky-500/15 dark:text-sky-300",
+    dot: "bg-[#3B82F6] dark:bg-sky-400",
   },
   "Shortlist Sent": {
-    pill: "bg-[#F6F2FF] text-[#6D3FD6]",
-    dot: "bg-[#8B5CF6]",
+    pill: "bg-[#F6F2FF] text-[#6D3FD6] dark:bg-violet-500/15 dark:text-violet-300",
+    dot: "bg-[#8B5CF6] dark:bg-violet-400",
   },
   Closed: {
-    pill: "bg-[#F5F6FA] text-[#6D7388]",
-    dot: "bg-[#9AA0B5]",
+    pill: "bg-[#F5F6FA] text-[#6D7388] dark:bg-zinc-800 dark:text-zinc-400",
+    dot: "bg-[#9AA0B5] dark:bg-zinc-500",
   },
 };
 
@@ -143,4 +143,18 @@ export function formatOpeningsLabel(openingsCount: string): string {
   if (openingsCount === "1") return "1 Position";
   if (openingsCount.toLowerCase() === "bulk") return "Bulk Hiring";
   return `${openingsCount} Positions`;
+}
+
+export function formatCandidateLocation(candidate: {
+  currentCity?: string | null;
+  currentState?: string | null;
+  currentCityState: string;
+}): string {
+  const splitParts = [candidate.currentCity, candidate.currentState]
+    .map((part) => (typeof part === "string" ? part.trim() : ""))
+    .filter(Boolean);
+  if (splitParts.length > 0) {
+    return splitParts.join(", ");
+  }
+  return candidate.currentCityState;
 }

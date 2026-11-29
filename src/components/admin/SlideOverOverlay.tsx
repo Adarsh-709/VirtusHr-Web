@@ -51,7 +51,7 @@ export default function SlideOverOverlay({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
             onClick={onClose}
-            className="fixed inset-0 bg-[#161822]/30 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-zinc-950/35 dark:bg-black/60 backdrop-blur-[2px]"
           />
 
           <motion.div
@@ -60,7 +60,7 @@ export default function SlideOverOverlay({
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ duration: 0.3, ease: EASE_OUT_QUINT }}
-            className={`relative z-10 w-full ${maxWidthClass} bg-white h-full shadow-[0_20px_60px_-15px_rgba(22,24,34,0.18)] border-l border-[#ECEEF4] flex flex-col overflow-hidden`}
+            className={`relative z-10 w-full ${maxWidthClass} bg-white dark:bg-[#111113] h-full shadow-[0_20px_60px_-15px_rgba(22,24,34,0.18)] dark:shadow-[0_20px_60px_-15px_rgba(0,0,0,0.6)] border-l border-zinc-200 dark:border-zinc-800 flex flex-col overflow-hidden text-zinc-950 dark:text-zinc-100`}
           >
             {children}
           </motion.div>
