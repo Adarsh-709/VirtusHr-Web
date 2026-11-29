@@ -1,9 +1,27 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { Suspense, useActionState, useState } from "react";
 import Link from "next/link";
-import { Eye, EyeOff } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { Clock, Eye, EyeOff } from "lucide-react";
 import { loginAction } from "@/lib/actions/authActions";
+
+function IdleLogoutNotice() {
+  const searchParams = useSearchParams();
+  if (searchParams.get("reason") !== "idle") {
+    return null;
+  }
+
+  return (
+    <div
+      role="status"
+      className="mt-[20px] flex items-center justify-center gap-[8px] rounded-2xl bg-[#F3F4FF] border border-[#4B4AEF]/20 px-[14px] py-[10px] text-[12.5px] font-medium text-[#3B3AE8] text-center"
+    >
+      <Clock className="w-[14px] h-[14px] shrink-0" />
+      <span>You were signed out after 30 minutes of inactivity.</span>
+    </div>
+  );
+}
 
 /** Crisp pure-white hexagonal star lockup matching VirtusHexLogo geometry on indigo canvas. */
 function VirtusWhiteHexMark({
@@ -98,7 +116,11 @@ export default function AdminLoginPage() {
               </p>
             </div>
 
-            <form action={formAction} className="mt-[32px] space-y-[15px]">
+            <Suspense fallback={null}>
+              <IdleLogoutNotice />
+            </Suspense>
+
+            <form action={formAction} className="mt-[28px] space-y-[15px]">
               <div>
                 <label htmlFor="admin-email" className="sr-only">
                   Email address

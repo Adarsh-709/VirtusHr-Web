@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AdminProvider } from "@/components/admin/AdminContext";
+import AdminIdleTimeout from "@/components/admin/AdminIdleTimeout";
 import AdminShell from "@/components/admin/AdminShell";
 import {
   fetchCandidatesAction,
@@ -69,6 +70,7 @@ export default async function AdminLayout({
       initialCandidates={candidates}
       initialRequisitions={requisitions}
     >
+      <AdminIdleTimeout />
       <AdminShell
         adminEmail={adminUser.email ?? "admin@virtushrsolutions.com"}
         recentActivity={combinedActivity}
