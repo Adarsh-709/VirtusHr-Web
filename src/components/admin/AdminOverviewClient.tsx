@@ -52,6 +52,71 @@ const MONTHS_SHORT = [
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+const CANONICAL_SKILL_LABELS: Record<string, string> = {
+  sql: "SQL",
+  aws: "AWS",
+  gcp: "GCP",
+  ui: "UI",
+  ux: "UX",
+  "ui/ux": "UI/UX",
+  hr: "HR",
+  hris: "HRIS",
+  sap: "SAP",
+  kpi: "KPI",
+  kpis: "KPIs",
+  okr: "OKR",
+  okrs: "OKRs",
+  api: "API",
+  rest: "REST",
+  graphql: "GraphQL",
+  html: "HTML",
+  css: "CSS",
+  "ci/cd": "CI/CD",
+  nlp: "NLP",
+  ml: "ML",
+  ai: "AI",
+  b2b: "B2B",
+  b2c: "B2C",
+  seo: "SEO",
+  sem: "SEM",
+  crm: "CRM",
+  erp: "ERP",
+  qa: "QA",
+  bi: "BI",
+  "power bi": "Power BI",
+  etl: "ETL",
+  "node.js": "Node.js",
+  nodejs: "Node.js",
+  "next.js": "Next.js",
+  nextjs: "Next.js",
+  "react.js": "React.js",
+  reactjs: "React.js",
+  typescript: "TypeScript",
+  javascript: "JavaScript",
+  postgresql: "PostgreSQL",
+  mongodb: "MongoDB",
+  "ms excel": "MS Excel",
+  "c++": "C++",
+  "c#": "C#",
+};
+
+function normalizeSkillLabel(raw: string): string {
+  const trimmed = raw.trim().replace(/\s+/g, " ");
+  if (!trimmed) return "";
+  const lower = trimmed.toLowerCase();
+  if (CANONICAL_SKILL_LABELS[lower]) {
+    return CANONICAL_SKILL_LABELS[lower];
+  }
+  return trimmed
+    .split(" ")
+    .map((word) => {
+      const wLower = word.toLowerCase();
+      if (CANONICAL_SKILL_LABELS[wLower]) return CANONICAL_SKILL_LABELS[wLower];
+      return wLower.charAt(0).toUpperCase() + wLower.slice(1);
+    })
+    .join(" ");
+}
+
 const SKILL_RING_COLORS: ReadonlyArray<{ light: string; dark: string }> = [
   { light: "#6366F1", dark: "#818CF8" },
   { light: "#8B5CF6", dark: "#A78BFA" },
@@ -428,14 +493,14 @@ export default function AdminOverviewClient({
 
     for (const cand of filteredCandidates) {
       for (const rawSkill of cand.keySkills) {
-        const trimmed = rawSkill.trim();
-        if (!trimmed) continue;
-        const key = trimmed.toLowerCase();
+        const canonical = normalizeSkillLabel(rawSkill);
+        if (!canonical) continue;
+        const key = canonical.toLowerCase();
         const existing = counts.get(key);
         if (existing) {
           existing.count += 1;
         } else {
-          counts.set(key, { name: trimmed, count: 1 });
+          counts.set(key, { name: canonical, count: 1 });
         }
       }
     }
@@ -578,18 +643,24 @@ export default function AdminOverviewClient({
         }));
     }
 
-    const skillMap = new Map<string, number>();
+    const skillMap = new Map<string, { label: string; count: number }>();
     for (const c of filteredCandidates) {
       for (const skill of c.keySkills) {
-        const normalized = skill.trim();
-        if (!normalized) continue;
-        skillMap.set(normalized, (skillMap.get(normalized) ?? 0) + 1);
+        const canonical = normalizeSkillLabel(skill);
+        if (!canonical) continue;
+        const key = canonical.toLowerCase();
+        const existing = skillMap.get(key);
+        if (existing) {
+          existing.count += 1;
+        } else {
+          skillMap.set(key, { label: canonical, count: 1 });
+        }
       }
     }
-    return Array.from(skillMap.entries())
-      .sort((a, b) => b[1] - a[1])
+    return Array.from(skillMap.values())
+      .sort((a, b) => b.count - a.count)
       .slice(0, 6)
-      .map(([label, count]) => ({
+      .map(({ label, count }) => ({
         label,
         count,
         pct: total > 0 ? Math.round((count / total) * 100) : 0,
@@ -804,7 +875,7 @@ export default function AdminOverviewClient({
         </section>
 
         <section
-          className={`lg:col-span-4 ${CARD_SURFACE_CLASS} p-5 flex flex-col justify-between`}
+          className={`lg:col-span-4 ${CARD_SURFACE_CLASS} p-5 flex flex-col h-full`}
         >
           <div className="mb-2">
             <h2 className="font-heading text-[15px] font-semibold text-zinc-950 dark:text-white">
@@ -825,7 +896,7 @@ export default function AdminOverviewClient({
       {/* Row 2: Availability Mix (4 cols) + Top States India Map (8 cols) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <section
-          className={`lg:col-span-4 ${CARD_SURFACE_CLASS} p-5 flex flex-col justify-between`}
+          className={`lg:col-span-4 ${CARD_SURFACE_CLASS} p-5 flex flex-col h-full`}
         >
           <div className="mb-2">
             <h2 className="font-heading text-[15px] font-semibold text-zinc-950 dark:text-white">

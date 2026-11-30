@@ -62,6 +62,35 @@ function StateBreakdownItem({
   );
 }
 
+function getChoroplethFill(
+  count: number,
+  maxCount: number,
+  isDark: boolean,
+  isHovered: boolean
+): string {
+  if (count <= 0) {
+    if (isHovered) {
+      return isDark ? "rgba(79, 70, 229, 0.45)" : "#C7D2FE";
+    }
+    return isDark ? "#27272A" : "#E4E4E7";
+  }
+
+  const ratio = maxCount > 1 ? count / maxCount : 1;
+
+  if (ratio >= 0.7) {
+    if (isHovered) return isDark ? "#818CF8" : "#4338CA";
+    return isDark ? "#6366F1" : "#4F46E5";
+  }
+
+  if (ratio >= 0.35) {
+    if (isHovered) return isDark ? "#818CF8" : "#4F46E5";
+    return isDark ? "#5B5BF0" : "#6366F1";
+  }
+
+  if (isHovered) return isDark ? "#818CF8" : "#818CF8";
+  return isDark ? "rgba(99, 102, 241, 0.55)" : "#A5B4FC";
+}
+
 interface TopStatesMapCardProps {
   candidates: Candidate[];
 }
@@ -107,24 +136,31 @@ export default function TopStatesMapCard({
     [candidates]
   );
 
-  const topStateIds = useMemo(
-    () => new Set(summary.topStates.map((s) => s.id)),
-    [summary.topStates]
-  );
+  const maxStateCount = useMemo(() => {
+    let max = 0;
+    for (const count of Object.values(summary.countsById)) {
+      if (count > max) max = count;
+    }
+    return max;
+  }, [summary.countsById]);
 
-  // Render Top States after inactive states so crisp 1px borders always sit on top.
+  // Render active states (>= 1 candidate) after inactive states so crisp borders sit on top.
   const orderedLocations = useMemo(() => {
     const inactive: typeof indiaMap.locations = [];
     const active: typeof indiaMap.locations = [];
     for (const loc of indiaMap.locations) {
-      if (topStateIds.has(loc.id)) {
+      if ((summary.countsById[loc.id] ?? 0) >= 1) {
         active.push(loc);
       } else {
         inactive.push(loc);
       }
     }
+    active.sort(
+      (a, b) =>
+        (summary.countsById[a.id] ?? 0) - (summary.countsById[b.id] ?? 0)
+    );
     return [...inactive, ...active];
-  }, [topStateIds]);
+  }, [summary.countsById]);
 
   const activeTooltip = useMemo<TooltipState | null>(() => {
     if (!hoveredId) return null;
@@ -277,29 +313,17 @@ export default function TopStatesMapCard({
             className="w-full h-full max-h-full"
           >
             {orderedLocations.map((loc) => {
-              const isTop = topStateIds.has(loc.id);
+              const count = summary.countsById[loc.id] ?? 0;
+              const isActive = count >= 1;
               const isHovered = hoveredId === loc.id;
+              const fill = getChoroplethFill(
+                count,
+                maxStateCount,
+                isDark,
+                isHovered
+              );
 
-              let fill: string;
-              if (isTop) {
-                fill = isHovered
-                  ? isDark
-                    ? "#818CF8"
-                    : "#4338CA"
-                  : isDark
-                  ? "#6366F1"
-                  : "#5B5BF0";
-              } else {
-                fill = isHovered
-                  ? isDark
-                    ? "rgba(79, 70, 229, 0.55)"
-                    : "#A5B4FC"
-                  : isDark
-                  ? "#27272A"
-                  : "#E4E4E7";
-              }
-
-              const stroke = isTop
+              const stroke = isActive
                 ? isDark
                   ? "#FFFFFF"
                   : "#EEF2FF"
@@ -314,12 +338,10 @@ export default function TopStatesMapCard({
                   d={loc.path}
                   fill={fill}
                   stroke={stroke}
-                  strokeWidth={isTop ? 1 : 0.5}
+                  strokeWidth={isActive ? (isHovered ? 1.25 : 0.9) : 0.5}
                   strokeLinejoin="round"
                   tabIndex={0}
-                  aria-label={`${loc.name}: ${
-                    summary.countsById[loc.id] ?? 0
-                  } candidates`}
+                  aria-label={`${loc.name}: ${count} candidates`}
                   onMouseEnter={() => setHoveredId(loc.id)}
                   onFocus={() => {
                     setPointerCoords({ xPct: 50, yPct: 16 });
