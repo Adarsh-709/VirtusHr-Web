@@ -85,11 +85,10 @@ function SidebarBody({
       <div>
         {/* Top Brand + Collapse Control */}
         <div
-          className={`flex items-center ${
-            collapsed
+          className={`flex items-center ${collapsed
               ? "flex-col gap-3 justify-center px-1"
               : "justify-between px-2"
-          }`}
+            }`}
         >
           <Link
             href="/admin"
@@ -144,9 +143,8 @@ function SidebarBody({
                   <span>Dashboard</span>
                 </span>
                 <ChevronDown
-                  className={`w-[14px] h-[14px] text-zinc-500 transition-transform duration-200 ${
-                    dashboardOpen ? "rotate-180" : ""
-                  }`}
+                  className={`w-[14px] h-[14px] text-zinc-500 transition-transform duration-200 ${dashboardOpen ? "rotate-180" : ""
+                    }`}
                 />
               </button>
 
@@ -163,11 +161,10 @@ function SidebarBody({
                         key={item.href}
                         href={item.href}
                         onClick={onNavigate}
-                        className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] transition-colors border ${
-                          isActive
+                        className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] transition-colors border ${isActive
                             ? "border-zinc-900 bg-zinc-100 text-zinc-950 font-semibold dark:border-zinc-200 dark:bg-zinc-900 dark:text-white"
                             : "border-transparent font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-200/50 dark:hover:bg-zinc-800/60"
-                        }`}
+                          }`}
                       >
                         <Icon className="w-[15px] h-[15px] shrink-0" />
                         <span>{item.label}</span>
@@ -192,11 +189,10 @@ function SidebarBody({
                     onClick={onNavigate}
                     title={item.label}
                     aria-label={item.label}
-                    className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors border ${
-                      isActive
+                    className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors border ${isActive
                         ? "border-zinc-900 bg-zinc-100 text-zinc-950 dark:border-zinc-200 dark:bg-zinc-900 dark:text-white"
                         : "border-transparent text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-200/60 dark:hover:bg-zinc-800/70"
-                    }`}
+                      }`}
                   >
                     <Icon className="w-[17px] h-[17px]" />
                   </Link>
@@ -209,11 +205,10 @@ function SidebarBody({
 
       {/* Bottom Compact Utility Card (no duplicate email clutter) */}
       <div
-        className={`mt-6 ${
-          collapsed
+        className={`mt-6 ${collapsed
             ? "flex flex-col items-center gap-2"
             : "rounded-xl border border-zinc-200/90 dark:border-zinc-800 bg-white/90 dark:bg-zinc-900/75 p-2 space-y-1"
-        }`}
+          }`}
       >
         <a
           href="/"
@@ -550,9 +545,8 @@ export default function AdminShell({
     <div className="min-h-screen flex bg-[#F4F5F7] dark:bg-[#09090B] text-zinc-950 dark:text-zinc-100 p-2 sm:p-3 gap-2 sm:gap-3 transition-colors duration-200">
       {/* Desktop Collapsible Left Sidebar (sits directly on outer frame) */}
       <aside
-        className={`hidden md:flex flex-col shrink-0 py-3 px-1.5 sticky top-2 sm:top-3 h-[calc(100vh-16px)] sm:h-[calc(100vh-24px)] overflow-y-auto subtle-scroll transition-[width] duration-200 ease-out ${
-          sidebarCollapsed ? "w-[68px]" : "w-[240px]"
-        }`}
+        className={`hidden md:flex flex-col shrink-0 py-3 px-1.5 sticky top-2 sm:top-3 h-[calc(100vh-16px)] sm:h-[calc(100vh-24px)] overflow-y-auto subtle-scroll transition-[width] duration-200 ease-out ${sidebarCollapsed ? "w-[68px]" : "w-[240px]"
+          }`}
       >
         <SidebarBody
           pathname={pathname}
@@ -796,9 +790,8 @@ export default function AdminShell({
                   {adminEmail}
                 </span>
                 <ChevronDown
-                  className={`w-[13px] h-[13px] text-zinc-400 transition-transform duration-150 ${
-                    profileOpen ? "rotate-180" : ""
-                  }`}
+                  className={`w-[13px] h-[13px] text-zinc-400 transition-transform duration-150 ${profileOpen ? "rotate-180" : ""
+                    }`}
                 />
               </button>
 
@@ -938,11 +931,10 @@ export default function AdminShell({
                           className="flex items-start gap-2.5"
                         >
                           <span
-                            className={`w-[6px] h-[6px] rounded-full mt-[6px] shrink-0 ${
-                              idx === 0 || entry.category === "placement"
+                            className={`w-[6px] h-[6px] rounded-full mt-[6px] shrink-0 ${idx === 0 || entry.category === "placement"
                                 ? "bg-indigo-500"
                                 : "bg-zinc-300 dark:bg-zinc-600"
-                            }`}
+                              }`}
                           />
                           <div className="min-w-0">
                             <p className="text-[11px] font-medium text-zinc-400 dark:text-zinc-500">

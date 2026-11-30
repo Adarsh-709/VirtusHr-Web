@@ -4,8 +4,9 @@
 // 200 more hand-made React components at https://studios.lou15.com/?ref=21st-code
 
 import * as React from "react"
+import Link, { type LinkProps } from "next/link"
 
-export interface GlowButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+export interface GlowBaseProps {
   /** "always" loops the glow on its own. "hover" holds a still glow and plays while hovered or focused. */
   trigger?: "always" | "hover"
   /** Seconds per loop. Each loop is two laps of the rim, a hold at the top and a split. */
@@ -13,6 +14,13 @@ export interface GlowButtonProps extends React.ButtonHTMLAttributes<HTMLButtonEl
   /** The two highlight tints as hex: [blue, magenta]. */
   colors?: [string, string]
 }
+
+export interface GlowButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement>, GlowBaseProps {}
+
+export interface GlowLinkProps
+  extends Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, "href">,
+    LinkProps,
+    GlowBaseProps {}
 
 // Motion, measured from the reference at 30 fps: 163 frames per loop.
 // Each light is placed at a conic angle around the centre (0 = top, clockwise),
@@ -225,18 +233,23 @@ const CSS = `
 .glow-fx[data-layer] .glow-ring{inset:calc(var(--glow-ring) * -.25);padding:calc(var(--glow-ring) * 1.5)}
 `
 
-/** Black pill button whose rim carries soft white, blue and magenta lights that sweep round and settle. */
-export const GlowButton = React.forwardRef<HTMLButtonElement, GlowButtonProps>(function GlowButton(
-  { trigger = "always", duration = 5.4, colors = ["#3b2cff", "#f050ff"], type = "button", className, children, ...props },
-  ref
-) {
-  const local = React.useRef<HTMLButtonElement>(null)
-  React.useImperativeHandle(ref, () => local.current!)
+function useGlowRim<T extends HTMLElement>({
+  ref: elRef,
+  trigger,
+  duration,
+  colors,
+  disabled = false,
+}: {
+  ref: React.RefObject<T | null>
+  trigger: "always" | "hover"
+  duration: number
+  colors: [string, string]
+  disabled?: boolean
+}) {
   const [blue, magenta] = colors
-  const disabled = !!props.disabled
 
   React.useEffect(() => {
-    const el = local.current
+    const el = elRef.current
     if (!el) return
     const tints = [hex(blue, [59, 44, 255]), hex(magenta, [240, 80, 255])]
     const fps = FRAMES / Math.max(duration, 0.5) // reference frames per second
@@ -267,7 +280,7 @@ export const GlowButton = React.forwardRef<HTMLButtonElement, GlowButtonProps>(f
     }
 
     function sync() {
-      const still = motion.matches || el!.disabled
+      const still = motion.matches || disabled
       const play = !still && visible && (trigger === "always" || hovered || stopAt < Infinity)
       if (still) frame = 0
       if (play && !raf) {
@@ -326,10 +339,12 @@ export const GlowButton = React.forwardRef<HTMLButtonElement, GlowButtonProps>(f
       ro.disconnect()
       io.disconnect()
     }
-  }, [trigger, duration, blue, magenta, disabled])
+  }, [elRef, trigger, duration, blue, magenta, disabled])
+}
 
+function GlowRimLayers() {
   return (
-    <button ref={local} type={type} className={className ? `glow-btn ${className}` : "glow-btn"} {...props}>
+    <>
       <style>{CSS}</style>
       <span className="glow-fx" data-layer="haze" aria-hidden>
         <span className="glow-ring" />
@@ -340,8 +355,41 @@ export const GlowButton = React.forwardRef<HTMLButtonElement, GlowButtonProps>(f
       <span className="glow-fx" aria-hidden>
         <span className="glow-ring" />
       </span>
+    </>
+  )
+}
+
+/** Black pill button whose rim carries soft white, blue and magenta lights that sweep round and settle. */
+export const GlowButton = React.forwardRef<HTMLButtonElement, GlowButtonProps>(function GlowButton(
+  { trigger = "always", duration = 5.4, colors = ["#3b2cff", "#f050ff"], type = "button", className, children, ...props },
+  ref
+) {
+  const local = React.useRef<HTMLButtonElement>(null)
+  React.useImperativeHandle(ref, () => local.current!)
+  useGlowRim({ ref: local, trigger, duration, colors, disabled: !!props.disabled })
+
+  return (
+    <button ref={local} type={type} className={className ? `glow-btn ${className}` : "glow-btn"} {...props}>
+      <GlowRimLayers />
       <span className="glow-label">{children}</span>
     </button>
+  )
+})
+
+/** Next.js Link styled with the identical animated rim glow as GlowButton. */
+export const GlowLink = React.forwardRef<HTMLAnchorElement, GlowLinkProps>(function GlowLink(
+  { trigger = "always", duration = 5.4, colors = ["#3b2cff", "#f050ff"], className, children, ...props },
+  ref
+) {
+  const local = React.useRef<HTMLAnchorElement>(null)
+  React.useImperativeHandle(ref, () => local.current!)
+  useGlowRim({ ref: local, trigger, duration, colors })
+
+  return (
+    <Link ref={local} className={className ? `glow-btn ${className}` : "glow-btn"} {...props}>
+      <GlowRimLayers />
+      <span className="glow-label">{children}</span>
+    </Link>
   )
 })
 
