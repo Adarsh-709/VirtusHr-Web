@@ -202,7 +202,7 @@ export function normalizeSkillLabel(raw: string): string {
   if (!cleaned) return "";
 
   const lower = cleaned.toLowerCase();
-  if (CANONICAL_SKILLS[lower]) {
+  if (Object.hasOwn(CANONICAL_SKILLS, lower)) {
     return CANONICAL_SKILLS[lower];
   }
 
@@ -210,7 +210,9 @@ export function normalizeSkillLabel(raw: string): string {
     .split(" ")
     .map((word) => {
       const wLower = word.toLowerCase();
-      if (CANONICAL_SKILLS[wLower]) return CANONICAL_SKILLS[wLower];
+      if (Object.hasOwn(CANONICAL_SKILLS, wLower)) {
+        return CANONICAL_SKILLS[wLower];
+      }
       return wLower.charAt(0).toUpperCase() + wLower.slice(1);
     })
     .join(" ");
