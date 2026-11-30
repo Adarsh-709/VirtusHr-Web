@@ -50,7 +50,7 @@ export default function HomeClient() {
         <Hero />
         <SectorsMarquee />
         <ServicesSection />
-        <CtaBanner onOpenResume={openResume} />
+        <CtaBanner />
       </main>
       <div id="contact" ref={footerRevealRef}>
         <div

@@ -1,14 +1,14 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import Link from "next/link";
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
-import { Mail, Phone, Send } from "lucide-react";
+import { Mail, Phone } from "lucide-react";
 import { VirtusHexLogo } from "@/components/BrandMarks";
 import { SITE_INFO } from "@/data/siteData";
 
 interface FooterProps {
-  onOpenResume: (defaultRole?: string) => void;
+  onOpenResume?: (defaultRole?: string) => void;
   footerRef?: React.RefObject<HTMLElement | null>;
   revealRef?: React.RefObject<HTMLDivElement | null>;
 }
@@ -22,23 +22,24 @@ const CONSULTING_LINKS = [
 ];
 
 const SERVICE_LINKS = [
-  { label: "Recruitment & Staffing", href: "/hire-talent" },
-  { label: "Hire from India", href: "/hire-talent" },
-  { label: "RPO Services", href: "/hire-talent" },
+  { label: "Recruitment & Staffing", href: "/recruitment-staffing" },
+  { label: "Hire from India", href: "/hire-from-india" },
+  { label: "RPO Services", href: "/rpo-services" },
+  { label: "Payroll & Compliance", href: "/payroll-and-compliance" },
   { label: "Employer Enquiry", href: "/hire-talent" },
 ];
 
-const COMPLIANCE_LINKS = [
-  { label: "ILO Fair Guidelines", href: "/#compliance" },
-  { label: "Zero-Fee Policy", href: "/#compliance" },
-  { label: "GDPR Privacy", href: "/#compliance" },
+const COMPANY_LINKS = [
+  { label: "About Us", href: "/about" },
   { label: "Virtus Advantage", href: "/about" },
+  { label: "Contact", href: "/contact" },
+  { label: "Privacy Policy", href: "/resources" },
+  { label: "Terms of Service", href: "/resources" },
 ];
 
 const SOCIAL_LINKS = ["LinkedIn", "X", "Instagram", "YouTube"];
 
 export default function Footer({
-  onOpenResume,
   footerRef,
   revealRef,
 }: FooterProps) {
@@ -51,19 +52,6 @@ export default function Footer({
   const contentY = useTransform(scrollYProgress, [0, 1], [12, 0]);
   const contentOpacity = useTransform(scrollYProgress, [0, 0.45, 1], [0.75, 0.94, 1]);
   const arcsY = useTransform(scrollYProgress, [0, 1], [20, 0]);
-
-  const [email, setEmail] = useState("");
-  const [submittedEmail, setSubmittedEmail] = useState("");
-  const [subscribed, setSubscribed] = useState(false);
-
-  const handleSubscribe = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const trimmed = email.trim();
-    if (!trimmed) return;
-    setSubmittedEmail(trimmed);
-    setSubscribed(true);
-    setEmail("");
-  };
 
   return (
     <footer
@@ -123,58 +111,6 @@ export default function Footer({
         style={reducedMotion ? undefined : { y: contentY, opacity: contentOpacity }}
         className="relative z-10 max-w-[1320px] mx-auto px-5 sm:px-8"
       >
-        {/* Top Row — Job Alerts Heading + Underline Email Form */}
-        <div className="pt-14 sm:pt-16 pb-14 border-b border-white/10 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:items-end">
-          <div className="lg:col-span-6">
-            <h2 className="font-heading text-3xl sm:text-4xl lg:text-[2.625rem] font-bold tracking-[-0.03em] leading-[1.12] text-white">
-              Be the first to get
-              <br />
-              job information!
-            </h2>
-          </div>
-
-          <div className="lg:col-span-6">
-            <form onSubmit={handleSubscribe}>
-              <label
-                htmlFor="footer-job-alerts-email"
-                className="text-xs font-medium text-slate-300 mb-3 block"
-              >
-                Enter your email here
-              </label>
-
-              <div className="flex items-center justify-between gap-4 border-b border-white/25 focus-within:border-brand-primary pb-3 transition-colors">
-                <input
-                  id="footer-job-alerts-email"
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => {
-                    setEmail(e.target.value);
-                    if (subscribed) setSubscribed(false);
-                  }}
-                  placeholder="email@example.com"
-                  className="bg-transparent text-sm sm:text-base text-white placeholder:text-slate-500 focus:outline-none w-full"
-                />
-                <button
-                  type="submit"
-                  className="inline-flex items-center gap-2 text-sm font-semibold text-white hover:text-[#8E92FF] transition-colors shrink-0 cursor-pointer"
-                >
-                  <span>Submit</span>
-                  <Send className="w-3.5 h-3.5" />
-                </button>
-              </div>
-
-              {subscribed && (
-                <p className="mt-2.5 text-xs font-medium text-[#8E92FF]">
-                  Subscribed{" "}
-                  <span className="text-[#EEF0FF]">{submittedEmail}</span> for
-                  job updates.
-                </p>
-              )}
-            </form>
-          </div>
-        </div>
-
         {/* Middle Row — Brand & Contact + 4 Navigation Columns */}
         <div className="py-12 sm:py-14 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10">
           <div className="lg:col-span-4">
@@ -250,21 +186,20 @@ export default function Footer({
             </h3>
             <ul className="space-y-2.5">
               <li>
-                <a
-                  href="#jobs"
+                <Link
+                  href="/work-in-india"
                   className="text-[0.8125rem] text-slate-400 hover:text-white transition-colors duration-200"
                 >
-                  All Opportunities
-                </a>
+                  Work in India
+                </Link>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={() => onOpenResume("General Candidate Registration")}
-                  className="text-left text-[0.8125rem] text-slate-400 hover:text-white transition-colors duration-200"
+                <Link
+                  href="/candidate-registration"
+                  className="text-[0.8125rem] text-slate-400 hover:text-white transition-colors duration-200"
                 >
-                  Drop Your Resume
-                </button>
+                  Register as Candidate
+                </Link>
               </li>
               <li>
                 <a
@@ -287,10 +222,10 @@ export default function Footer({
 
           <div className="lg:col-span-2">
             <h3 className="text-[0.84375rem] font-semibold text-white mb-4">
-              Compliance &amp; More
+              Company &amp; Legal
             </h3>
             <ul className="space-y-2.5">
-              {COMPLIANCE_LINKS.map((item) => (
+              {COMPANY_LINKS.map((item) => (
                 <li key={item.label}>
                   <Link
                     href={item.href}
