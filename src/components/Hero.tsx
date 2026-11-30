@@ -12,15 +12,11 @@ import {
   useTransform,
   type Variants,
 } from "framer-motion";
-import { ArrowRight, Briefcase, ThumbsUp, Users } from "lucide-react";
+import { ArrowRight, Building2, ThumbsUp, Users } from "lucide-react";
 import DottedIndiaMap from "@/components/DottedIndiaMap";
 import { FloatingHex3D } from "@/components/BrandMarks";
-import { GlowButton } from "@/components/ui/glow-button";
+import { GlowLink } from "@/components/ui/glow-button";
 import { EASE_OUT_QUINT } from "@/lib/motion";
-
-interface HeroProps {
-  onOpenResume: (defaultRole?: string) => void;
-}
 
 type HeroAudienceTab = "careers" | "hire";
 
@@ -31,6 +27,7 @@ interface HeroTabConfig {
   headlineBottom: string;
   subheadline: string;
   primaryLabel: string;
+  primaryHref: string;
   secondaryLabel: string;
   secondaryHref: string;
 }
@@ -43,9 +40,10 @@ const HERO_AUDIENCE_TABS: ReadonlyArray<HeroTabConfig> = [
     headlineBottom: "Career in India",
     subheadline:
       "Explore exciting opportunities in India's rapidly growing economy. We connect talented professionals with leading employers across industries.",
-    primaryLabel: "Drop your resume",
-    secondaryLabel: "Apply for jobs",
-    secondaryHref: "/candidate-registration",
+    primaryLabel: "Join Talent Pool",
+    primaryHref: "/candidate-registration",
+    secondaryLabel: "Work in India",
+    secondaryHref: "/work-in-india",
   },
   {
     id: "hire",
@@ -55,8 +53,9 @@ const HERO_AUDIENCE_TABS: ReadonlyArray<HeroTabConfig> = [
     subheadline:
       "Partner with us to recruit exceptional talent from India. From IT professionals to healthcare workers, we deliver pre-vetted candidates ready to contribute.",
     primaryLabel: "Request Talent",
-    secondaryLabel: "Learn more",
-    secondaryHref: "#services",
+    primaryHref: "/hire-talent",
+    secondaryLabel: "HR Consulting",
+    secondaryHref: "/hr-consulting",
   },
 ];
 
@@ -563,7 +562,7 @@ function FloatingBrandShape({
   );
 }
 
-export default function Hero({ onOpenResume }: HeroProps) {
+export default function Hero() {
   const reducedMotion = Boolean(useReducedMotion());
   const [activeTab, setActiveTab] = useState<HeroAudienceTab>("careers");
   const [direction, setDirection] = useState<1 | -1>(1);
@@ -1044,33 +1043,26 @@ export default function Hero({ onOpenResume }: HeroProps) {
                 variants={itemVariants}
                 className="mt-9 flex flex-col sm:flex-row items-center justify-center gap-4 w-full sm:w-auto"
               >
-                {currentTab.id === "careers" ? (
-                  <GlowButton
-                    type="button"
-                    trigger="hover"
-                    colors={["#4B4AEF", "#8A89FF"]}
-                    onClick={() => onOpenResume("General Candidate Registration")}
-                    className="group w-full sm:w-auto !bg-[#1C1D24] !px-8 !py-4 text-[0.90625rem] !font-semibold shadow-[0_14px_28px_-12px_rgba(22,24,34,0.45)] transition-transform duration-200 hover:-translate-y-0.5"
-                  >
+                <GlowLink
+                  href={currentTab.primaryHref}
+                  trigger="hover"
+                  colors={["#4B4AEF", "#8A89FF"]}
+                  className="group w-full sm:w-auto !bg-[#1C1D24] hover:!bg-[#111218] !px-7 !py-3.5 text-sm !font-semibold shadow-[0_14px_28px_-12px_rgba(22,24,34,0.45)] transition-all duration-200 hover:-translate-y-0.5"
+                >
+                  {currentTab.id === "careers" ? (
                     <ThumbsUp className="w-4 h-4 transition-transform duration-200 group-hover:-rotate-6" />
-                    {currentTab.primaryLabel}
-                  </GlowButton>
-                ) : (
-                  <Link
-                    href="/hire-talent"
-                    className="group w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-full bg-[#1C1D24] hover:bg-[#111218] text-white px-8 py-4 text-[0.90625rem] font-semibold shadow-[0_14px_28px_-12px_rgba(22,24,34,0.45)] transition-all duration-200 hover:-translate-y-0.5"
-                  >
+                  ) : (
                     <Users className="w-4 h-4 transition-transform duration-200 group-hover:scale-105" />
-                    {currentTab.primaryLabel}
-                  </Link>
-                )}
+                  )}
+                  {currentTab.primaryLabel}
+                </GlowLink>
 
                 <Link
                   href={currentTab.secondaryHref}
-                  className="group w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-full bg-white/80 hover:bg-[#1A1A1A] px-8 py-4 text-[0.90625rem] font-semibold text-brand-ink border border-brand-ink/75 hover:border-[#1A1A1A] hover:text-white hover:shadow-md transition-colors duration-200 ease-out"
+                  className="group w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-full bg-white/80 hover:bg-[#1A1A1A] px-7 py-3.5 text-sm font-semibold text-brand-ink border border-brand-ink/75 hover:border-[#1A1A1A] hover:text-white hover:shadow-md transition-all duration-200 ease-out hover:-translate-y-0.5"
                 >
                   {currentTab.id === "careers" ? (
-                    <Briefcase className="w-4 h-4 transition-[transform,color] duration-200 ease-out group-hover:scale-105 group-hover:text-white" />
+                    <Building2 className="w-4 h-4 transition-[transform,color] duration-200 ease-out group-hover:scale-105 group-hover:text-white" />
                   ) : (
                     <ArrowRight className="w-4 h-4 transition-[transform,color] duration-200 ease-out group-hover:translate-x-0.5 group-hover:text-white" />
                   )}
