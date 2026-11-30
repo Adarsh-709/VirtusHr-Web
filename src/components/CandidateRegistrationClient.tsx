@@ -31,6 +31,13 @@ import {
   removePendingResumeAction,
   submitCandidateRegistrationAction,
 } from "@/lib/actions/publicFormActions";
+import {
+  INDIAN_STATES_AND_UTS,
+  normalizeEmail,
+  normalizeJobTitle,
+  normalizeSkillLabel,
+  normalizeTitleCase,
+} from "@/lib/formatters/candidateText";
 import { createClient } from "@/lib/supabase/client";
 
 type ExperienceType = "experienced" | "fresher";
@@ -165,11 +172,15 @@ interface UploadedResume {
   signature: string;
 }
 
+type LocationScope = "india" | "outside";
+
 interface FormState {
   fullName: string;
   email: string;
   phone: string;
-  currentCityState: string;
+  locationScope: LocationScope;
+  currentCity: string;
+  currentState: string;
   nationality: string;
   experienceType: ExperienceType;
   currentJobTitle: string;
@@ -189,7 +200,8 @@ const FIELD_ELEMENT_IDS: Partial<Record<keyof FormState, string>> = {
   fullName: "reg-fullName",
   email: "reg-email",
   phone: "reg-phone",
-  currentCityState: "reg-city",
+  currentCity: "reg-city",
+  currentState: "reg-state",
   nationality: "reg-nationality",
   currentJobTitle: "reg-jobTitle",
   highestQualification: "reg-qualification",
@@ -206,7 +218,9 @@ const INITIAL_FORM_STATE: FormState = {
   fullName: "",
   email: "",
   phone: "",
-  currentCityState: "",
+  locationScope: "india",
+  currentCity: "",
+  currentState: "",
   nationality: "",
   experienceType: "experienced",
   currentJobTitle: "",
@@ -238,9 +252,14 @@ function getStepErrors(
     if (digitsOnly.length < 10) {
       nextErrors.phone = "Please enter a valid 10-digit phone number.";
     }
-    if (!form.currentCityState.trim()) {
-      nextErrors.currentCityState =
-        "Please enter your current city and state.";
+    if (!form.currentCity.trim()) {
+      nextErrors.currentCity = "Please enter your current city.";
+    }
+    if (!form.currentState.trim()) {
+      nextErrors.currentState =
+        form.locationScope === "india"
+          ? "Please select your state or union territory."
+          : "Please enter your country or region.";
     }
     if (!form.nationality.trim()) {
       nextErrors.nationality = "Please enter your nationality.";
@@ -452,7 +471,7 @@ export default function CandidateRegistrationClient() {
   const commitSkillTokens = (raw: string, baseSkills: string[]): string[] => {
     const tokens = raw
       .split(",")
-      .map((s) => s.trim())
+      .map((s) => normalizeSkillLabel(s))
       .filter(Boolean);
     if (tokens.length === 0) return baseSkills;
 
@@ -668,15 +687,30 @@ export default function CandidateRegistrationClient() {
           ? "Fresher / Entry-Level"
           : form.industry;
 
+      const normalizedCity = normalizeTitleCase(form.currentCity);
+      const normalizedState =
+        form.locationScope === "india"
+          ? form.currentState.trim()
+          : normalizeTitleCase(form.currentState);
+      const normalizedFullName = normalizeTitleCase(form.fullName);
+      const normalizedEmail = normalizeEmail(form.email);
+      const normalizedNationality = normalizeTitleCase(form.nationality);
+      const normalizedJobTitle = normalizeJobTitle(form.currentJobTitle);
+
       const result = await submitCandidateRegistrationAction({
-        fullName: form.fullName,
-        email: form.email,
+        fullName: normalizedFullName,
+        email: normalizedEmail,
         phone: form.phone,
-        currentCityState: form.currentCityState,
-        nationality: form.nationality,
+        currentCity: normalizedCity,
+        currentState: normalizedState,
+        currentCityState:
+          normalizedCity && normalizedState
+            ? `${normalizedCity}, ${normalizedState}`
+            : "",
+        nationality: normalizedNationality,
         highestQualification: form.highestQualification,
         totalExperience: resolvedTotalExperience,
-        currentJobTitle: form.currentJobTitle,
+        currentJobTitle: normalizedJobTitle,
         industry: resolvedIndustry,
         keySkills: skillsForValidation,
         preferredIndustry: form.preferredIndustry,
@@ -1111,6 +1145,12 @@ export default function CandidateRegistrationClient() {
                                 }));
                                 clearError("fullName");
                               }}
+                              onBlur={() =>
+                                setForm((prev) => ({
+                                  ...prev,
+                                  fullName: normalizeTitleCase(prev.fullName),
+                                }))
+                              }
                               placeholder="e.g., Arjun Sengupta"
                               className={
                                 errors.fullName ? inputErrorClass : inputBaseClass
@@ -1139,6 +1179,12 @@ export default function CandidateRegistrationClient() {
                                 }));
                                 clearError("email");
                               }}
+                              onBlur={() =>
+                                setForm((prev) => ({
+                                  ...prev,
+                                  email: normalizeEmail(prev.email),
+                                }))
+                              }
                               placeholder="name@example.com"
                               className={
                                 errors.email ? inputErrorClass : inputBaseClass
@@ -1179,37 +1225,174 @@ export default function CandidateRegistrationClient() {
                             )}
                           </div>
 
-                          <div>
-                            <label htmlFor="reg-city" className={labelClass}>
-                              Current City &amp; State{" "}
-                              <span className="text-[#4B4AEF]">*</span>
-                            </label>
-                            <input
-                              id="reg-city"
-                              type="text"
-                              value={form.currentCityState}
-                              onChange={(e) => {
-                                setForm((prev) => ({
-                                  ...prev,
-                                  currentCityState: e.target.value,
-                                }));
-                                clearError("currentCityState");
-                              }}
-                              placeholder="e.g., Bengaluru, Karnataka"
-                              className={
-                                errors.currentCityState
-                                  ? inputErrorClass
-                                  : inputBaseClass
-                              }
-                            />
-                            {errors.currentCityState && (
-                              <p className="text-[12px] text-red-600 mt-[5px]">
-                                {errors.currentCityState}
-                              </p>
-                            )}
+                          <div className="md:col-span-2">
+                            <div className="flex flex-wrap items-center justify-between gap-2 mb-[10px]">
+                              <span className="text-[13px] font-medium text-[#161822]">
+                                Current Location{" "}
+                                <span className="text-[#4B4AEF]">*</span>
+                              </span>
+
+                              <div
+                                role="radiogroup"
+                                aria-label="Current location region"
+                                className="inline-flex items-center rounded-xl border border-[#DCE0EC] bg-[#FAFBFD] p-[3px]"
+                              >
+                                {(
+                                  [
+                                    { key: "india", label: "India" },
+                                    { key: "outside", label: "Outside India" },
+                                  ] as const
+                                ).map((opt) => {
+                                  const active =
+                                    form.locationScope === opt.key;
+                                  return (
+                                    <button
+                                      key={opt.key}
+                                      type="button"
+                                      role="radio"
+                                      aria-checked={active}
+                                      onClick={() => {
+                                        if (active) return;
+                                        setForm((prev) => ({
+                                          ...prev,
+                                          locationScope: opt.key,
+                                          currentState: "",
+                                        }));
+                                        clearError("currentState");
+                                      }}
+                                      className={`px-[12px] py-[5px] rounded-lg text-[12.5px] font-medium transition-all cursor-pointer ${
+                                        active
+                                          ? "bg-[#4B4AEF] text-white shadow-[0_2px_8px_rgba(75,74,239,0.28)]"
+                                          : "text-[#525874] hover:text-[#161822]"
+                                      }`}
+                                    >
+                                      {opt.label}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                              <div>
+                                <label
+                                  htmlFor="reg-city"
+                                  className={labelClass}
+                                >
+                                  Current City{" "}
+                                  <span className="text-[#4B4AEF]">*</span>
+                                </label>
+                                <input
+                                  id="reg-city"
+                                  type="text"
+                                  value={form.currentCity}
+                                  onChange={(e) => {
+                                    setForm((prev) => ({
+                                      ...prev,
+                                      currentCity: e.target.value,
+                                    }));
+                                    clearError("currentCity");
+                                  }}
+                                  onBlur={() =>
+                                    setForm((prev) => ({
+                                      ...prev,
+                                      currentCity: normalizeTitleCase(
+                                        prev.currentCity
+                                      ),
+                                    }))
+                                  }
+                                  placeholder={
+                                    form.locationScope === "india"
+                                      ? "e.g., Bengaluru"
+                                      : "e.g., Dubai"
+                                  }
+                                  className={
+                                    errors.currentCity
+                                      ? inputErrorClass
+                                      : inputBaseClass
+                                  }
+                                />
+                                {errors.currentCity && (
+                                  <p className="text-[12px] text-red-600 mt-[5px]">
+                                    {errors.currentCity}
+                                  </p>
+                                )}
+                              </div>
+
+                              <div>
+                                <label
+                                  htmlFor="reg-state"
+                                  className={labelClass}
+                                >
+                                  {form.locationScope === "india"
+                                    ? "State / UT"
+                                    : "Country / Region"}{" "}
+                                  <span className="text-[#4B4AEF]">*</span>
+                                </label>
+                                {form.locationScope === "india" ? (
+                                  <select
+                                    id="reg-state"
+                                    value={form.currentState}
+                                    onChange={(e) => {
+                                      setForm((prev) => ({
+                                        ...prev,
+                                        currentState: e.target.value,
+                                      }));
+                                      clearError("currentState");
+                                    }}
+                                    className={
+                                      errors.currentState
+                                        ? inputErrorClass
+                                        : inputBaseClass
+                                    }
+                                  >
+                                    <option value="">
+                                      Select state or UT...
+                                    </option>
+                                    {INDIAN_STATES_AND_UTS.map((stateName) => (
+                                      <option key={stateName} value={stateName}>
+                                        {stateName}
+                                      </option>
+                                    ))}
+                                  </select>
+                                ) : (
+                                  <input
+                                    id="reg-state"
+                                    type="text"
+                                    value={form.currentState}
+                                    onChange={(e) => {
+                                      setForm((prev) => ({
+                                        ...prev,
+                                        currentState: e.target.value,
+                                      }));
+                                      clearError("currentState");
+                                    }}
+                                    onBlur={() =>
+                                      setForm((prev) => ({
+                                        ...prev,
+                                        currentState: normalizeTitleCase(
+                                          prev.currentState
+                                        ),
+                                      }))
+                                    }
+                                    placeholder="e.g., United Arab Emirates"
+                                    className={
+                                      errors.currentState
+                                        ? inputErrorClass
+                                        : inputBaseClass
+                                    }
+                                  />
+                                )}
+                                {errors.currentState && (
+                                  <p className="text-[12px] text-red-600 mt-[5px]">
+                                    {errors.currentState}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
                           </div>
 
-                          <div>
+                          <div className="md:col-span-2">
                             <label
                               htmlFor="reg-nationality"
                               className={labelClass}
@@ -1228,6 +1411,14 @@ export default function CandidateRegistrationClient() {
                                 }));
                                 clearError("nationality");
                               }}
+                              onBlur={() =>
+                                setForm((prev) => ({
+                                  ...prev,
+                                  nationality: normalizeTitleCase(
+                                    prev.nationality
+                                  ),
+                                }))
+                              }
                               placeholder="e.g., Indian"
                               className={
                                 errors.nationality
@@ -1346,6 +1537,14 @@ export default function CandidateRegistrationClient() {
                                 }));
                                 clearError("currentJobTitle");
                               }}
+                              onBlur={() =>
+                                setForm((prev) => ({
+                                  ...prev,
+                                  currentJobTitle: normalizeJobTitle(
+                                    prev.currentJobTitle
+                                  ),
+                                }))
+                              }
                               placeholder={
                                 form.experienceType === "fresher"
                                   ? "e.g., Graduate Trainee, Junior Developer, HR Intern"
