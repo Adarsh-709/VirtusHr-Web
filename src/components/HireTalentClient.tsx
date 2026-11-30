@@ -25,6 +25,7 @@ import ResumeModal from "@/components/ResumeModal";
 import ScrollProgressIndicator from "@/components/ScrollProgressIndicator";
 import {
   createJdUploadUrlAction,
+  removePendingJdAction,
   submitRecruiterRequestAction,
 } from "@/lib/actions/publicFormActions";
 import { createClient } from "@/lib/supabase/client";
@@ -349,11 +350,26 @@ function SkillChipInput({
 
   const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
     const pasted = e.clipboardData.getData("text");
-    if (pasted.includes(",")) {
-      e.preventDefault();
-      pasted.split(",").forEach((s) => addSkill(s));
-      setInputValue("");
+    if (!pasted.includes(",")) return;
+    e.preventDefault();
+
+    const existingLower = new Set(skills.map((s) => s.toLowerCase()));
+    const nextSkills = [...skills];
+
+    for (const raw of pasted.split(",")) {
+      const trimmed = raw.trim().slice(0, 80);
+      if (!trimmed) continue;
+      const lower = trimmed.toLowerCase();
+      if (existingLower.has(lower)) continue;
+      if (nextSkills.length >= 20) break;
+      existingLower.add(lower);
+      nextSkills.push(trimmed);
     }
+
+    if (nextSkills.length !== skills.length) {
+      onChange(nextSkills);
+    }
+    setInputValue("");
   };
 
   return (
@@ -491,9 +507,20 @@ export default function HireTalentClient() {
   };
 
   /* ---- JD file handlers ---- */
+  const cleanupPendingJd = (
+    pending: { path: string; signature: string } | null
+  ) => {
+    if (!pending) return;
+    void removePendingJdAction({
+      jdPath: pending.path,
+      jdUploadSignature: pending.signature,
+    }).catch(() => {});
+  };
+
   const handleJdSelect = (file: File | null) => {
     setJdError(null);
     if (!file) {
+      cleanupPendingJd(jdUpload);
       setJdFile(null);
       setJdUpload(null);
       return;
@@ -503,8 +530,11 @@ export default function HireTalentClient() {
       setJdError(check.message ?? "Invalid file.");
       return;
     }
+    if (jdUpload && jdUpload.file !== file) {
+      cleanupPendingJd(jdUpload);
+      setJdUpload(null);
+    }
     setJdFile(file);
-    setJdUpload(null);
   };
 
   const handleJdDrop = (e: React.DragEvent) => {
@@ -680,10 +710,14 @@ export default function HireTalentClient() {
       setIsSubmitting(false);
 
       if (!result.success) {
+        if (result.jdRemoved) {
+          setJdUpload(null);
+        }
         setSubmitError(result.error);
         return;
       }
 
+      setJdUpload(null);
       setSubmitted(true);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch {
@@ -693,6 +727,7 @@ export default function HireTalentClient() {
   };
 
   const handleReset = () => {
+    cleanupPendingJd(jdUpload);
     setForm(INITIAL_FORM_STATE);
     setHoneypot("");
     setErrors({});
@@ -1362,6 +1397,7 @@ export default function HireTalentClient() {
                                 type="button"
                                 disabled={isSubmitting}
                                 onClick={() => {
+                                  cleanupPendingJd(jdUpload);
                                   setJdFile(null);
                                   setJdUpload(null);
                                   setJdError(null);
