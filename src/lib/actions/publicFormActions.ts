@@ -40,9 +40,38 @@ export interface CandidateRegistrationPayload {
   honeypot?: string;
 }
 
+export interface RecruiterRequestPayload {
+  companyName: string;
+  contactPerson: string;
+  businessEmail: string;
+  phone: string;
+  websiteUrl?: string;
+  jobTitle: string;
+  openingsCount: number | string;
+  industry: string;
+  location: string;
+  workMode: string;
+  experienceRange: string;
+  educationQualification: string;
+  budgetRange?: string;
+  mandatorySkills: string[];
+  hiringTimeline: string;
+  jobDescription: string;
+  jdFileName?: string | null;
+  jdFilePath?: string | null;
+  jdFileSignature?: string | null;
+  consentConfirmed: boolean;
+  honeypot?: string;
+}
+
 export type PublicFormResult =
   | { success: true }
-  | { success: false; error: string; resumeRemoved?: boolean };
+  | {
+      success: false;
+      error: string;
+      resumeRemoved?: boolean;
+      jdRemoved?: boolean;
+    };
 
 const DOCUMENTS_BUCKET = "documents";
 const MAX_RESUME_BYTES = 5 * 1024 * 1024;
@@ -59,6 +88,183 @@ const EMAIL_RE = /^[^\s@*%\\]+@[^\s@*%\\]+\.[^\s@*%\\]+$/;
 const UPLOAD_URL_RATE_LIMIT = { limit: 10, windowMs: 15 * 60 * 1000 };
 const CLEANUP_RATE_LIMIT = { limit: 20, windowMs: 15 * 60 * 1000 };
 const REGISTRATION_RATE_LIMIT = { limit: 5, windowMs: 15 * 60 * 1000 };
+const RECRUITER_RATE_LIMIT = { limit: 5, windowMs: 15 * 60 * 1000 };
+const JD_UPLOAD_RATE_LIMIT = { limit: 10, windowMs: 15 * 60 * 1000 };
+
+export interface RemovePendingJdInput {
+  jdPath: string;
+  jdUploadSignature: string;
+}
+
+async function removeUncommittedJdSafely(
+  adminSupabase: ReturnType<typeof createAdminClient>,
+  jdPath: string
+): Promise<boolean> {
+  if (!isValidJdPath(jdPath)) return false;
+
+  const { data: committedReq, error: lookupError } = await adminSupabase
+    .from("recruiter_requests")
+    .select("id")
+    .eq("jd_file_url", jdPath)
+    .limit(1)
+    .maybeSingle<{ id: string }>();
+
+  if (lookupError) {
+    console.error(
+      "[removeUncommittedJdSafely] Requisition JD lookup error:",
+      lookupError
+    );
+    return false;
+  }
+
+  if (committedReq) {
+    return false;
+  }
+
+  try {
+    const { error } = await adminSupabase.storage
+      .from(DOCUMENTS_BUCKET)
+      .remove([jdPath]);
+    if (error) {
+      console.error(
+        "[removeUncommittedJdSafely] Failed to remove JD from storage:",
+        error
+      );
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error(
+      "[removeUncommittedJdSafely] Exception while removing JD from storage:",
+      err
+    );
+    return false;
+  }
+}
+
+/**
+ * Deletes an unsubmitted JD document from the private `documents` bucket after
+ * validating path shape, non-expired HMAC signature, and confirming no
+ * committed requisition references the object.
+ */
+export async function removePendingJdAction(
+  input: RemovePendingJdInput
+): Promise<{ success: boolean }> {
+  try {
+    const clientIp = await getClientIp();
+    const rate = checkRateLimit(
+      `jd-cleanup:${clientIp}`,
+      CLEANUP_RATE_LIMIT
+    );
+    if (!rate.allowed) {
+      return { success: false };
+    }
+
+    const jdPath = String(input?.jdPath ?? "").trim();
+    const signature = String(input?.jdUploadSignature ?? "").trim();
+
+    if (!isValidJdPath(jdPath) || !verifyJdPathSignature(jdPath, signature)) {
+      return { success: false };
+    }
+
+    const adminSupabase = createAdminClient();
+    const removed = await removeUncommittedJdSafely(adminSupabase, jdPath);
+    return { success: removed };
+  } catch (err) {
+    console.error("[removePendingJdAction] Unexpected error:", err);
+    return { success: false };
+  }
+}
+
+const JD_PATH_RE = /^jds\/\d+-[0-9a-f-]+-[a-zA-Z0-9._-]+$/;
+
+function isValidJdPath(path: string | null | undefined): path is string {
+  if (typeof path !== "string") return false;
+  if (!JD_PATH_RE.test(path) || path.includes("..")) return false;
+  return ALLOWED_EXTENSIONS.has(getFileExtension(path));
+}
+
+function signJdPath(path: string): string {
+  const expiresAtMs = Date.now() + RESUME_SIGNATURE_TTL_MS;
+  const mac = crypto
+    .createHmac("sha256", getSigningSecret())
+    .update(`jd-upload:${path}:${expiresAtMs}`)
+    .digest("hex");
+  return `${expiresAtMs}.${mac}`;
+}
+
+function verifyJdPathSignature(path: string, signature: string): boolean {
+  if (typeof path !== "string" || typeof signature !== "string") return false;
+  const match = /^([1-9]\d{0,15})\.([0-9a-f]{64})$/i.exec(signature.trim());
+  if (!match) return false;
+  const expiresAtMs = Number(match[1]);
+  if (!Number.isSafeInteger(expiresAtMs) || expiresAtMs <= Date.now()) return false;
+  const expected = Buffer.from(
+    crypto
+      .createHmac("sha256", getSigningSecret())
+      .update(`jd-upload:${path}:${expiresAtMs}`)
+      .digest("hex"),
+    "hex"
+  );
+  const provided = Buffer.from(match[2], "hex");
+  if (expected.length !== provided.length) return false;
+  return crypto.timingSafeEqual(expected, provided);
+}
+
+export type CreateJdUploadResult =
+  | { success: true; path: string; token: string; signature: string }
+  | { success: false; error: string };
+
+export async function createJdUploadUrlAction(
+  input: CreateResumeUploadInput
+): Promise<CreateJdUploadResult> {
+  try {
+    const clientIp = await getClientIp();
+    const rate = checkRateLimit(`jd-upload-url:${clientIp}`, JD_UPLOAD_RATE_LIMIT);
+    if (!rate.allowed) {
+      return {
+        success: false,
+        error: "Too many upload attempts. Please wait a few minutes and try again.",
+      };
+    }
+
+    const fileName = String(input?.fileName ?? "");
+    const fileSize = Number(input?.fileSize);
+    const mimeType = normalizeMimeType(input?.fileType);
+    const sanitizedFileName = sanitizeStorageFileName(fileName);
+
+    if (!sanitizedFileName) {
+      return { success: false, error: "Please upload a valid PDF, DOC, or DOCX document." };
+    }
+    if (!mimeType || !ALLOWED_MIME_TYPES.has(mimeType)) {
+      return { success: false, error: "Unsupported file type. Only PDF, DOC, or DOCX files are allowed." };
+    }
+    if (!Number.isFinite(fileSize) || fileSize <= 0 || fileSize > MAX_RESUME_BYTES) {
+      return { success: false, error: "JD file size must be between 1 byte and 5 MB." };
+    }
+
+    const path = `jds/${Date.now()}-${crypto.randomUUID()}-${sanitizedFileName}`;
+    if (!isValidJdPath(path)) {
+      return { success: false, error: "Unable to prepare JD upload path. Please rename the file and try again." };
+    }
+
+    const adminSupabase = createAdminClient();
+    const { data, error } = await adminSupabase.storage
+      .from(DOCUMENTS_BUCKET)
+      .createSignedUploadUrl(path);
+
+    if (error || !data?.token) {
+      console.error("[createJdUploadUrlAction] Failed to mint signed upload URL:", error);
+      return { success: false, error: "Unable to initialize JD upload right now. Please try again." };
+    }
+
+    const signature = signJdPath(data.path);
+    return { success: true, path: data.path, token: data.token, signature };
+  } catch (err) {
+    console.error("[createJdUploadUrlAction] Unexpected error:", err);
+    return { success: false, error: "Unable to initialize JD upload right now. Please try again." };
+  }
+}
 
 function normalizeMimeType(mimeType: string | null | undefined): string {
   return String(mimeType ?? "")
@@ -595,6 +801,255 @@ export async function submitCandidateRegistrationAction(
     return {
       success: false,
       error: "Unable to submit registration right now. Please try again.",
+    };
+  }
+}
+
+/**
+ * Validates employer hiring requisition fields, enforces honeypot + per-IP rate limits,
+ * verifies any uploaded JD document in private storage, inserts a new requisition into
+ * `public.recruiter_requests`, and revalidates admin routes.
+ */
+export async function submitRecruiterRequestAction(
+  payload: RecruiterRequestPayload
+): Promise<PublicFormResult> {
+  try {
+    if (String(payload?.honeypot ?? "").trim().length > 0) {
+      return {
+        success: false,
+        error: "Unable to submit requisition right now. Please try again.",
+      };
+    }
+
+    const clientIp = await getClientIp();
+    const rate = checkRateLimit(
+      `recruiter-request:${clientIp}`,
+      RECRUITER_RATE_LIMIT
+    );
+    if (!rate.allowed) {
+      return {
+        success: false,
+        error:
+          "Too many requisition submissions. Please wait a few minutes and try again.",
+      };
+    }
+
+    const companyName = String(payload?.companyName ?? "").trim();
+    const contactPerson = String(payload?.contactPerson ?? "").trim();
+    const businessEmail = String(payload?.businessEmail ?? "")
+      .trim()
+      .toLowerCase();
+    const phone = String(payload?.phone ?? "").trim();
+    const phoneDigits = phone.replace(/\D/g, "");
+    const rawWebsiteUrl = String(payload?.websiteUrl ?? "").trim();
+    let websiteUrl: string | null = null;
+    if (rawWebsiteUrl) {
+      if (rawWebsiteUrl.length > 500) {
+        return {
+          success: false,
+          error: "Company website URL must be 500 characters or fewer.",
+        };
+      }
+      const withScheme = /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(rawWebsiteUrl)
+        ? rawWebsiteUrl
+        : `https://${rawWebsiteUrl}`;
+      try {
+        const parsedUrl = new URL(withScheme);
+        if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
+          return {
+            success: false,
+            error: "Please enter a valid http:// or https:// company website URL.",
+          };
+        }
+        websiteUrl = parsedUrl.href;
+      } catch {
+        return {
+          success: false,
+          error: "Please enter a valid company website URL.",
+        };
+      }
+    }
+    const jobTitle = String(payload?.jobTitle ?? "").trim();
+    const parsedOpenings = Math.floor(Number(payload?.openingsCount));
+    const industry = String(payload?.industry ?? "").trim();
+    const location = String(payload?.location ?? "").trim();
+    const workMode = String(payload?.workMode ?? "").trim();
+    const experienceRange = String(payload?.experienceRange ?? "").trim();
+    const educationQualification = String(payload?.educationQualification ?? "").trim();
+    const budgetRange = String(payload?.budgetRange ?? "").trim() || null;
+    const mandatorySkills = normalizeKeySkills(payload?.mandatorySkills);
+    const hiringTimeline = String(payload?.hiringTimeline ?? "").trim();
+    const jobDescription = String(payload?.jobDescription ?? "").trim();
+
+    const VALID_WORK_MODES = ["On-site", "Hybrid", "Remote"];
+    const VALID_EXPERIENCE_RANGES = [
+      "Fresher (0 Years)", "1–3 Years", "3–5 Years", "5–8 Years", "8+ Years",
+    ];
+
+    if (
+      companyName.length < 2 ||
+      companyName.length > 150 ||
+      contactPerson.length < 2 ||
+      contactPerson.length > 120 ||
+      !EMAIL_RE.test(businessEmail) ||
+      businessEmail.length > 254 ||
+      phoneDigits.length < 10 ||
+      phone.length > 40 ||
+      jobTitle.length < 2 ||
+      jobTitle.length > 150 ||
+      !Number.isFinite(parsedOpenings) ||
+      parsedOpenings < 1 ||
+      parsedOpenings > 10000 ||
+      !industry ||
+      industry.length > 120 ||
+      location.length < 2 ||
+      location.length > 150 ||
+      !VALID_WORK_MODES.includes(workMode) ||
+      !VALID_EXPERIENCE_RANGES.includes(experienceRange) ||
+      !educationQualification ||
+      educationQualification.length > 150 ||
+      mandatorySkills.length === 0 ||
+      !hiringTimeline ||
+      hiringTimeline.length > 100 ||
+      payload?.consentConfirmed !== true
+    ) {
+      return {
+        success: false,
+        error: "Please complete all required requisition fields accurately.",
+      };
+    }
+
+    if (jobDescription.length < 10 || jobDescription.length > 5000) {
+      return {
+        success: false,
+        error:
+          "Please share at least 10 characters describing key skills and role requirements.",
+      };
+    }
+
+    // Verify optional JD file upload
+    const adminSupabase = createAdminClient();
+    let verifiedJdFileName: string | null = null;
+    let verifiedJdFileUrl: string | null = null;
+
+    const rawJdPath = String(payload?.jdFilePath ?? "").trim();
+    const rawJdSignature = String(payload?.jdFileSignature ?? "").trim();
+
+    if (rawJdPath) {
+      if (
+        !isValidJdPath(rawJdPath) ||
+        !verifyJdPathSignature(rawJdPath, rawJdSignature)
+      ) {
+        return {
+          success: false,
+          error: "JD upload verification failed. Please re-upload the document and try again.",
+        };
+      }
+
+      const { data: fileInfo, error: infoError } = await adminSupabase.storage
+        .from(DOCUMENTS_BUCKET)
+        .info(rawJdPath);
+
+      if (infoError || !fileInfo) {
+        console.error(
+          "[submitRecruiterRequestAction] JD file info check failed:",
+          infoError
+        );
+        return {
+          success: false,
+          error: "Your uploaded JD could not be verified in storage. Please attach it again.",
+        };
+      }
+
+      const storedSize =
+        typeof fileInfo.size === "number"
+          ? fileInfo.size
+          : typeof fileInfo.metadata?.size === "number"
+            ? fileInfo.metadata.size
+            : typeof fileInfo.metadata?.contentLength === "number"
+              ? fileInfo.metadata.contentLength
+              : null;
+
+      const storedMime = normalizeMimeType(
+        fileInfo.contentType ?? fileInfo.metadata?.mimetype
+      );
+
+      if (
+        storedSize === null ||
+        storedSize <= 0 ||
+        storedSize > MAX_RESUME_BYTES ||
+        !ALLOWED_MIME_TYPES.has(storedMime)
+      ) {
+        const jdRemoved = await removeUncommittedJdSafely(
+          adminSupabase,
+          rawJdPath
+        );
+        return {
+          success: false,
+          error: "Uploaded JD must be a valid PDF, DOC, or DOCX file up to 5 MB.",
+          ...(jdRemoved ? { jdRemoved: true } : {}),
+        };
+      }
+
+      verifiedJdFileUrl = rawJdPath;
+      verifiedJdFileName =
+        String(payload?.jdFileName ?? "").trim().slice(0, 255) ||
+        rawJdPath.split("/").pop() ||
+        null;
+    }
+
+    const record = {
+      company_name: companyName,
+      contact_person: contactPerson,
+      business_email: businessEmail,
+      phone,
+      website_url: websiteUrl,
+      job_title: jobTitle,
+      industry,
+      openings_count: String(parsedOpenings),
+      work_mode: workMode,
+      location,
+      experience_range: experienceRange,
+      budget_range: budgetRange,
+      mandatory_skills: mandatorySkills,
+      education_qualification: educationQualification,
+      job_description: jobDescription,
+      jd_file_name: verifiedJdFileName,
+      jd_file_url: verifiedJdFileUrl,
+      hiring_timeline: hiringTimeline,
+      consent_confirmed: true,
+      status: "New",
+      updated_at: new Date().toISOString(),
+    };
+
+    const { error: writeError } = await adminSupabase
+      .from("recruiter_requests")
+      .insert(record);
+
+    if (writeError) {
+      const jdRemoved = verifiedJdFileUrl
+        ? await removeUncommittedJdSafely(adminSupabase, verifiedJdFileUrl)
+        : false;
+      console.error(
+        "[submitRecruiterRequestAction] Supabase write error:",
+        writeError
+      );
+      return {
+        success: false,
+        error: "Unable to submit requisition right now. Please try again.",
+        ...(jdRemoved ? { jdRemoved: true } : {}),
+      };
+    }
+
+    revalidatePath("/admin");
+    revalidatePath("/admin/recruiters");
+    revalidatePath("/admin", "layout");
+    return { success: true };
+  } catch (err) {
+    console.error("[submitRecruiterRequestAction] Unexpected error:", err);
+    return {
+      success: false,
+      error: "Unable to submit requisition right now. Please try again.",
     };
   }
 }

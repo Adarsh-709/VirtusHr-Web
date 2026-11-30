@@ -4,16 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { MotionConfig } from "framer-motion";
 import { ArrowRight, Briefcase, Clock } from "lucide-react";
-import EnquiryModal from "@/components/EnquiryModal";
 import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
 import ResumeModal from "@/components/ResumeModal";
 import ScrollProgressIndicator from "@/components/ScrollProgressIndicator";
 
 export default function WorkInIndiaClient() {
-  const [enquiryOpen, setEnquiryOpen] = useState(false);
-  const [enquiryService, setEnquiryService] = useState("Recruitment & Staffing");
-
   const [resumeOpen, setResumeOpen] = useState(false);
   const [resumeRole, setResumeRole] = useState("General Candidate Registration");
 
@@ -40,11 +36,6 @@ export default function WorkInIndiaClient() {
     return () => observer.disconnect();
   }, []);
 
-  const openEnquiry = (service = "Recruitment & Staffing") => {
-    setEnquiryService(service);
-    setEnquiryOpen(true);
-  };
-
   const openResume = (role = "General Candidate Registration") => {
     setResumeRole(role);
     setResumeOpen(true);
@@ -52,7 +43,7 @@ export default function WorkInIndiaClient() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <Navbar onOpenEnquiry={openEnquiry} />
+      <Navbar />
       <ScrollProgressIndicator />
 
       <main className="relative z-10 bg-white">
@@ -112,16 +103,10 @@ export default function WorkInIndiaClient() {
         <Footer
           footerRef={footerRef}
           revealRef={footerRevealRef}
-          onOpenEnquiry={openEnquiry}
           onOpenResume={openResume}
         />
       </div>
 
-      <EnquiryModal
-        open={enquiryOpen}
-        defaultService={enquiryService}
-        onClose={() => setEnquiryOpen(false)}
-      />
       <ResumeModal
         open={resumeOpen}
         defaultRole={resumeRole}

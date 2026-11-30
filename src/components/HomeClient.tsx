@@ -8,13 +8,9 @@ import SectorsMarquee from "@/components/SectorsMarquee";
 import ServicesSection from "@/components/ServicesSection";
 import CtaBanner from "@/components/CtaBanner";
 import Footer from "@/components/Footer";
-import EnquiryModal from "@/components/EnquiryModal";
 import ResumeModal from "@/components/ResumeModal";
 
 export default function HomeClient() {
-  const [enquiryOpen, setEnquiryOpen] = useState(false);
-  const [enquiryService, setEnquiryService] = useState("Recruitment & Staffing");
-
   const [resumeOpen, setResumeOpen] = useState(false);
   const [resumeRole, setResumeRole] = useState("General Candidate Registration");
 
@@ -41,11 +37,6 @@ export default function HomeClient() {
     return () => observer.disconnect();
   }, []);
 
-  const openEnquiry = (service = "Recruitment & Staffing") => {
-    setEnquiryService(service);
-    setEnquiryOpen(true);
-  };
-
   const openResume = (role = "General Candidate Registration") => {
     setResumeRole(role);
     setResumeOpen(true);
@@ -53,17 +44,13 @@ export default function HomeClient() {
 
   return (
     <>
-      <Navbar onOpenEnquiry={openEnquiry} />
+      <Navbar />
       <ScrollProgressIndicator />
       <main className="relative z-10 bg-white">
-        <Hero onOpenEnquiry={openEnquiry} onOpenResume={openResume} />
-        <SectorsMarquee
-          onSelectIndustry={(industry) =>
-            openEnquiry(`Recruitment & Staffing (${industry})`)
-          }
-        />
-        <ServicesSection onSelectService={openEnquiry} />
-        <CtaBanner onOpenEnquiry={openEnquiry} onOpenResume={openResume} />
+        <Hero onOpenResume={openResume} />
+        <SectorsMarquee />
+        <ServicesSection />
+        <CtaBanner onOpenResume={openResume} />
       </main>
       <div id="contact" ref={footerRevealRef}>
         <div
@@ -74,16 +61,10 @@ export default function HomeClient() {
         <Footer
           footerRef={footerRef}
           revealRef={footerRevealRef}
-          onOpenEnquiry={openEnquiry}
           onOpenResume={openResume}
         />
       </div>
 
-      <EnquiryModal
-        open={enquiryOpen}
-        defaultService={enquiryService}
-        onClose={() => setEnquiryOpen(false)}
-      />
       <ResumeModal
         open={resumeOpen}
         defaultRole={resumeRole}

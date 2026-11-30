@@ -8,25 +8,24 @@ import { VirtusHexLogo } from "@/components/BrandMarks";
 import { SITE_INFO } from "@/data/siteData";
 
 interface FooterProps {
-  onOpenEnquiry: (defaultService?: string) => void;
   onOpenResume: (defaultRole?: string) => void;
   footerRef?: React.RefObject<HTMLElement | null>;
   revealRef?: React.RefObject<HTMLDivElement | null>;
 }
 
 const CONSULTING_LINKS = [
-  { label: "HR Strategy", service: "HR Strategy" },
-  { label: "Org Design", service: "Organizational Design & ESOP" },
-  { label: "Performance & KPIs", service: "Performance & KPIs" },
-  { label: "Policy & ESOP", service: "Organizational Design & ESOP" },
-  { label: "Enquiry", service: "HR Consulting" },
+  { label: "HR Strategy", href: "/hr-strategy-advisory" },
+  { label: "Org Design", href: "/organizational-design" },
+  { label: "Performance & KPIs", href: "/performance-management" },
+  { label: "Policy & ESOP", href: "/esop-design-advisory" },
+  { label: "Enquiry", href: "/hire-talent" },
 ];
 
 const SERVICE_LINKS = [
-  { label: "Recruitment & Staffing", service: "Recruitment & Staffing" },
-  { label: "Hire from India", service: "Hire from India" },
-  { label: "RPO Services", service: "RPO Services" },
-  { label: "Employer Enquiry", service: "Recruitment & Staffing" },
+  { label: "Recruitment & Staffing", href: "/hire-talent" },
+  { label: "Hire from India", href: "/hire-talent" },
+  { label: "RPO Services", href: "/hire-talent" },
+  { label: "Employer Enquiry", href: "/hire-talent" },
 ];
 
 const COMPLIANCE_LINKS = [
@@ -39,7 +38,6 @@ const COMPLIANCE_LINKS = [
 const SOCIAL_LINKS = ["LinkedIn", "X", "Instagram", "YouTube"];
 
 export default function Footer({
-  onOpenEnquiry,
   onOpenResume,
   footerRef,
   revealRef,
@@ -217,13 +215,12 @@ export default function Footer({
             <ul className="space-y-2.5">
               {CONSULTING_LINKS.map((item) => (
                 <li key={item.label}>
-                  <button
-                    type="button"
-                    onClick={() => onOpenEnquiry(item.service)}
-                    className="text-left text-[0.8125rem] text-slate-400 hover:text-white transition-colors duration-200"
+                  <Link
+                    href={item.href}
+                    className="text-[0.8125rem] text-slate-400 hover:text-white transition-colors duration-200"
                   >
                     {item.label}
-                  </button>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -236,13 +233,12 @@ export default function Footer({
             <ul className="space-y-2.5">
               {SERVICE_LINKS.map((item) => (
                 <li key={item.label}>
-                  <button
-                    type="button"
-                    onClick={() => onOpenEnquiry(item.service)}
-                    className="text-left text-[0.8125rem] text-slate-400 hover:text-white transition-colors duration-200"
+                  <Link
+                    href={item.href}
+                    className="text-[0.8125rem] text-slate-400 hover:text-white transition-colors duration-200"
                   >
                     {item.label}
-                  </button>
+                  </Link>
                 </li>
               ))}
             </ul>

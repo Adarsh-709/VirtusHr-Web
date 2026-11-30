@@ -22,7 +22,6 @@ import {
   X,
 } from "lucide-react";
 import CandidateCommitmentSections from "@/components/CandidateCommitmentSections";
-import EnquiryModal from "@/components/EnquiryModal";
 import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
 import ResumeModal from "@/components/ResumeModal";
@@ -329,9 +328,6 @@ function formatFileSize(bytes: number): string {
 }
 
 export default function CandidateRegistrationClient() {
-  const [enquiryOpen, setEnquiryOpen] = useState(false);
-  const [enquiryService, setEnquiryService] = useState("Recruitment & Staffing");
-
   const [resumeOpen, setResumeOpen] = useState(false);
   const [resumeRole, setResumeRole] = useState("General Candidate Registration");
 
@@ -379,11 +375,6 @@ export default function CandidateRegistrationClient() {
 
     return () => observer.disconnect();
   }, []);
-
-  const openEnquiry = (service = "Recruitment & Staffing") => {
-    setEnquiryService(service);
-    setEnquiryOpen(true);
-  };
 
   const openResume = (role = "General Candidate Registration") => {
     setResumeRole(role);
@@ -801,7 +792,7 @@ export default function CandidateRegistrationClient() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <Navbar onOpenEnquiry={openEnquiry} />
+      <Navbar />
       <ScrollProgressIndicator />
 
       <main className="relative z-10 bg-[#F8F9FC]">
@@ -1914,16 +1905,10 @@ export default function CandidateRegistrationClient() {
         <Footer
           footerRef={footerRef}
           revealRef={footerRevealRef}
-          onOpenEnquiry={openEnquiry}
           onOpenResume={openResume}
         />
       </div>
 
-      <EnquiryModal
-        open={enquiryOpen}
-        defaultService={enquiryService}
-        onClose={() => setEnquiryOpen(false)}
-      />
       <ResumeModal
         open={resumeOpen}
         defaultRole={resumeRole}

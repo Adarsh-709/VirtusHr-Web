@@ -29,11 +29,9 @@ import {
 import Navbar from "@/components/Navbar";
 import ScrollProgressIndicator from "@/components/ScrollProgressIndicator";
 import Footer from "@/components/Footer";
-import EnquiryModal from "@/components/EnquiryModal";
 import ResumeModal from "@/components/ResumeModal";
 import DottedIndiaMap from "@/components/DottedIndiaMap";
 import { FloatingHex3D } from "@/components/BrandMarks";
-import { GlowButton } from "@/components/ui/glow-button";
 import {
   EASE_OUT_QUINT,
   VIEWPORT_ONCE,
@@ -235,9 +233,6 @@ export default function ResourcesClient() {
   const [selectedCategory, setSelectedCategory] = useState<CategoryId>("all");
   const [activeArticle, setActiveArticle] = useState<ResourceArticle | null>(null);
 
-  const [enquiryOpen, setEnquiryOpen] = useState(false);
-  const [enquiryService, setEnquiryService] = useState("HR Consulting");
-
   const [resumeOpen, setResumeOpen] = useState(false);
   const [resumeRole, setResumeRole] = useState("General Candidate Registration");
 
@@ -246,7 +241,6 @@ export default function ResourcesClient() {
   const [footerHeight, setFooterHeight] = useState(0);
   const articleDialogRef = useRef<HTMLDivElement>(null);
   const lastFocusedRef = useRef<HTMLElement | null>(null);
-  const skipFocusRestoreRef = useRef(false);
 
   useEffect(() => {
     const footerEl = footerRef.current;
@@ -328,17 +322,11 @@ export default function ResourcesClient() {
       cancelAnimationFrame(focusTimer);
       document.body.style.overflow = "";
       window.removeEventListener("keydown", onKeyDown);
-      if (!skipFocusRestoreRef.current && lastFocusedRef.current?.isConnected) {
+      if (lastFocusedRef.current?.isConnected) {
         lastFocusedRef.current.focus();
       }
-      skipFocusRestoreRef.current = false;
     };
   }, [activeArticle]);
-
-  const openEnquiry = (service = "HR Consulting") => {
-    setEnquiryService(service);
-    setEnquiryOpen(true);
-  };
 
   const openResume = (role = "General Candidate Registration") => {
     setResumeRole(role);
@@ -352,7 +340,7 @@ export default function ResourcesClient() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <Navbar onOpenEnquiry={openEnquiry} />
+      <Navbar />
       <ScrollProgressIndicator />
 
       <main className="relative z-10 bg-white">
@@ -721,18 +709,15 @@ export default function ResourcesClient() {
             </div>
 
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
-              <GlowButton
-                type="button"
-                trigger="hover"
-                colors={["#4B4AEF", "#8A89FF"]}
-                onClick={() => openEnquiry("HR Consulting")}
-                className={`group !bg-[#1C1D24] !px-7 !py-3.5 text-[0.875rem] !font-semibold shadow-pill transition-transform duration-200 ${
+              <Link
+                href="/hire-talent"
+                className={`group inline-flex items-center justify-center gap-2 rounded-full bg-[#1C1D24] hover:bg-[#111218] text-white px-7 py-3.5 text-[0.875rem] font-semibold shadow-pill transition-all duration-200 ${
                   reducedMotion ? "" : "hover:-translate-y-0.5"
                 }`}
               >
                 Talk to an HR Consultant
                 <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
-              </GlowButton>
+              </Link>
               <Link
                 href="/#services"
                 className="inline-flex items-center justify-center rounded-full bg-white hover:bg-slate-50 text-brand-ink border border-brand-ink/25 px-7 py-3.5 text-[0.875rem] font-semibold transition-colors duration-200"
@@ -817,19 +802,14 @@ export default function ResourcesClient() {
                 >
                   Close
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const topic = activeArticle.title;
-                    skipFocusRestoreRef.current = true;
-                    setActiveArticle(null);
-                    openEnquiry(topic);
-                  }}
+                <Link
+                  href="/hire-talent"
+                  onClick={() => setActiveArticle(null)}
                   className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-primary hover:bg-brand-primaryHover text-white px-5 py-2.5 text-xs font-semibold transition-colors"
                 >
                   Discuss With a Consultant
                   <ArrowRight className="w-3.5 h-3.5" />
-                </button>
+                </Link>
               </div>
             </motion.div>
           </motion.div>
@@ -845,16 +825,10 @@ export default function ResourcesClient() {
         <Footer
           footerRef={footerRef}
           revealRef={footerRevealRef}
-          onOpenEnquiry={openEnquiry}
           onOpenResume={openResume}
         />
       </div>
 
-      <EnquiryModal
-        open={enquiryOpen}
-        defaultService={enquiryService}
-        onClose={() => setEnquiryOpen(false)}
-      />
       <ResumeModal
         open={resumeOpen}
         defaultRole={resumeRole}

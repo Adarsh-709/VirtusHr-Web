@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { MotionConfig, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
@@ -20,7 +21,6 @@ import {
 import Navbar from "@/components/Navbar";
 import ScrollProgressIndicator from "@/components/ScrollProgressIndicator";
 import Footer from "@/components/Footer";
-import EnquiryModal from "@/components/EnquiryModal";
 import ResumeModal from "@/components/ResumeModal";
 import DottedIndiaMap from "@/components/DottedIndiaMap";
 import { FloatingHex3D } from "@/components/BrandMarks";
@@ -50,9 +50,6 @@ const TRUST_ITEMS = [
 
 export default function ContactClient() {
   const reducedMotion = Boolean(useReducedMotion());
-
-  const [enquiryOpen, setEnquiryOpen] = useState(false);
-  const [enquiryService, setEnquiryService] = useState("HR Consulting");
 
   const [resumeOpen, setResumeOpen] = useState(false);
   const [resumeRole, setResumeRole] = useState("General Candidate Registration");
@@ -89,11 +86,6 @@ export default function ContactClient() {
 
     return () => observer.disconnect();
   }, []);
-
-  const openEnquiry = (service = "HR Consulting") => {
-    setEnquiryService(service);
-    setEnquiryOpen(true);
-  };
 
   const openResume = (role = "General Candidate Registration") => {
     setResumeRole(role);
@@ -174,7 +166,7 @@ export default function ContactClient() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <Navbar onOpenEnquiry={openEnquiry} />
+      <Navbar />
       <ScrollProgressIndicator />
 
       <main className="relative z-10 bg-white">
@@ -341,14 +333,13 @@ export default function ContactClient() {
                   For detailed HR Consulting enquiries with specific requirements,
                   please use our dedicated form.
                 </p>
-                <button
-                  type="button"
-                  onClick={() => openEnquiry("HR Consulting")}
+                <Link
+                  href="/hire-talent"
                   className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-primary hover:text-brand-primaryHover transition-colors"
                 >
                   <span>HR Consulting Enquiry</span>
                   <ArrowRight className="w-4 h-4" />
-                </button>
+                </Link>
               </div>
             </motion.aside>
 
@@ -650,16 +641,10 @@ export default function ContactClient() {
         <Footer
           footerRef={footerRef}
           revealRef={footerRevealRef}
-          onOpenEnquiry={openEnquiry}
           onOpenResume={openResume}
         />
       </div>
 
-      <EnquiryModal
-        open={enquiryOpen}
-        defaultService={enquiryService}
-        onClose={() => setEnquiryOpen(false)}
-      />
       <ResumeModal
         open={resumeOpen}
         defaultRole={resumeRole}

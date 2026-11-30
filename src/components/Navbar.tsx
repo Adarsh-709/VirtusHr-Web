@@ -15,16 +15,11 @@ import { VirtusHexLogo } from "@/components/BrandMarks";
 import { NAV_LINKS, SITE_INFO } from "@/data/siteData";
 import { EASE_OUT_QUINT } from "@/lib/motion";
 
-interface NavbarProps {
-  onOpenEnquiry: (defaultService?: string) => void;
-}
-
 type DropdownKey = "/hr-consulting" | "/hr-services" | "/#jobs";
 
 interface DropdownItem {
   label: string;
-  href?: string;
-  service?: string;
+  href: string;
 }
 
 const DROPDOWN_MENUS: Record<DropdownKey, DropdownItem[]> = {
@@ -53,7 +48,7 @@ const DROPDOWN_MENUS: Record<DropdownKey, DropdownItem[]> = {
     { label: "Hire from India", href: "/hire-from-india" },
     { label: "Payroll & Compliance", href: "/payroll-and-compliance" },
     { label: "RPO Services", href: "/rpo-services" },
-    { label: "Employer Enquiry", service: "Recruitment & Staffing" },
+    { label: "Employer Enquiry", href: "/hire-talent" },
   ],
 };
 
@@ -80,6 +75,7 @@ const SERVICES_ROUTES = new Set([
   "/hire-from-india",
   "/payroll-and-compliance",
   "/rpo-services",
+  "/hire-talent",
 ]);
 
 function isDropdownKey(href: string): href is DropdownKey {
@@ -90,7 +86,7 @@ function isDropdownKey(href: string): href is DropdownKey {
   );
 }
 
-export default function Navbar({ onOpenEnquiry }: NavbarProps) {
+export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -347,35 +343,20 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
                         className={`absolute left-1/2 -translate-x-1/2 top-full pt-3 ${menuWidth} z-50`}
                       >
                         <div className="max-h-[calc(100vh-6rem)] overflow-y-auto rounded-2xl bg-white border border-slate-200/80 shadow-[0_18px_40px_-12px_rgba(22,24,34,0.16)] p-2">
-                          {items.map((item) =>
-                            item.href ? (
-                              <Link
-                                key={item.label}
-                                role="menuitem"
-                                href={item.href}
-                                onClick={() => setOpenDropdown(null)}
-                                className={`block rounded-xl px-3.5 py-2.5 text-[0.84375rem] transition-colors ${pathname === item.href
-                                    ? "bg-brand-primarySoft text-brand-primary font-semibold"
-                                    : "text-brand-ink font-medium hover:bg-brand-surface hover:text-brand-primary"
-                                  }`}
-                              >
-                                {item.label}
-                              </Link>
-                            ) : (
-                              <button
-                                key={item.label}
-                                role="menuitem"
-                                type="button"
-                                onClick={() => {
-                                  setOpenDropdown(null);
-                                  onOpenEnquiry(item.service);
-                                }}
-                                className="w-full text-left block rounded-xl px-3.5 py-2.5 text-[0.84375rem] font-medium text-brand-inkMuted hover:bg-brand-surface hover:text-brand-primary transition-colors"
-                              >
-                                {item.label}
-                              </button>
-                            )
-                          )}
+                          {items.map((item) => (
+                            <Link
+                              key={item.label}
+                              role="menuitem"
+                              href={item.href}
+                              onClick={() => setOpenDropdown(null)}
+                              className={`block rounded-xl px-3.5 py-2.5 text-[0.84375rem] transition-colors ${pathname === item.href
+                                  ? "bg-brand-primarySoft text-brand-primary font-semibold"
+                                  : "text-brand-ink font-medium hover:bg-brand-surface hover:text-brand-primary"
+                                }`}
+                            >
+                              {item.label}
+                            </Link>
+                          ))}
                         </div>
                       </motion.div>
                     )}
@@ -399,14 +380,13 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
 
         {/* Right: Single Indigo Pill CTA */}
         <div className="flex items-center justify-end gap-3">
-          <button
-            type="button"
-            onClick={() => onOpenEnquiry("Recruitment & Staffing")}
+          <Link
+            href="/hire-talent"
             className="hidden md:inline-flex items-center gap-2 rounded-full bg-brand-primary hover:bg-brand-primaryHover text-white px-5 py-2.5 text-[0.84375rem] font-semibold shadow-pill transition-all duration-200 hover:-translate-y-0.5 whitespace-nowrap"
           >
             <Briefcase className="w-3.5 h-3.5" strokeWidth={2.2} />
             Hire a talent
-          </button>
+          </Link>
 
           <button
             type="button"
@@ -470,33 +450,19 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
 
                       {isExpanded && (
                         <div className="ml-3 pl-3 border-l border-slate-200 flex flex-col gap-1 my-1">
-                          {items.map((item) =>
-                            item.href ? (
-                              <Link
-                                key={item.label}
-                                href={item.href}
-                                onClick={() => setMobileOpen(false)}
-                                className={`rounded-lg px-3 py-2 text-[0.8125rem] transition-colors ${pathname === item.href
-                                    ? "bg-brand-primarySoft text-brand-primary font-semibold"
-                                    : "text-slate-700 font-medium hover:bg-brand-primarySoft hover:text-brand-primary"
-                                  }`}
-                              >
-                                {item.label}
-                              </Link>
-                            ) : (
-                              <button
-                                key={item.label}
-                                type="button"
-                                onClick={() => {
-                                  setMobileOpen(false);
-                                  onOpenEnquiry(item.service);
-                                }}
-                                className="text-left rounded-lg px-3 py-2 text-[0.8125rem] font-medium text-slate-600 hover:bg-brand-surface hover:text-brand-primary transition-colors"
-                              >
-                                {item.label}
-                              </button>
-                            )
-                          )}
+                          {items.map((item) => (
+                            <Link
+                              key={item.label}
+                              href={item.href}
+                              onClick={() => setMobileOpen(false)}
+                              className={`rounded-lg px-3 py-2 text-[0.8125rem] transition-colors ${pathname === item.href
+                                  ? "bg-brand-primarySoft text-brand-primary font-semibold"
+                                  : "text-slate-700 font-medium hover:bg-brand-primarySoft hover:text-brand-primary"
+                                }`}
+                            >
+                              {item.label}
+                            </Link>
+                          ))}
                         </div>
                       )}
                     </div>
@@ -519,17 +485,14 @@ export default function Navbar({ onOpenEnquiry }: NavbarProps) {
               })}
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                setMobileOpen(false);
-                onOpenEnquiry("Recruitment & Staffing");
-              }}
+            <Link
+              href="/hire-talent"
+              onClick={() => setMobileOpen(false)}
               className="mt-4 w-full inline-flex items-center justify-center gap-2 rounded-full bg-brand-primary text-white px-5 py-3 text-sm font-semibold"
             >
               <Briefcase className="w-4 h-4" />
               Hire a talent
-            </button>
+            </Link>
           </motion.div>
         )}
       </AnimatePresence>
