@@ -47,7 +47,7 @@ export default function HomeClient() {
       <Navbar />
       <ScrollProgressIndicator />
       <main className="relative z-10 bg-white">
-        <Hero onOpenResume={openResume} />
+        <Hero />
         <SectorsMarquee />
         <ServicesSection />
         <CtaBanner onOpenResume={openResume} />
