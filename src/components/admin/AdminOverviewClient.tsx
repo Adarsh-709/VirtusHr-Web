@@ -162,9 +162,15 @@ function computeTimeWindow(
   } else {
     const earliest =
       timestamps.length > 0 ? Math.min(...timestamps) : todayUtcStart;
+    const earliestDate = new Date(earliest);
+    const earliestUtcStart = Date.UTC(
+      earliestDate.getUTCFullYear(),
+      earliestDate.getUTCMonth(),
+      earliestDate.getUTCDate()
+    );
     const spanDays = Math.max(
       1,
-      Math.ceil((todayUtcStart - earliest) / DAY_MS) + 1
+      Math.round((todayUtcStart - earliestUtcStart) / DAY_MS) + 1
     );
     if (spanDays <= 14) {
       stepDays = 1;
@@ -176,9 +182,18 @@ function computeTimeWindow(
       stepDays = 7;
       bucketCount = Math.ceil(spanDays / 7);
     } else {
-      bucketCount = 12;
-      stepDays = Math.max(1, Math.ceil(spanDays / bucketCount));
+      stepDays = Math.max(1, Math.ceil(spanDays / 12));
+      bucketCount = Math.max(1, Math.ceil(spanDays / stepDays));
     }
+
+    return {
+      startMs:
+        spanDays <= 14
+          ? todayUtcStart - (bucketCount - 1) * stepDays * DAY_MS
+          : earliestUtcStart,
+      bucketCount,
+      stepDays,
+    };
   }
 
   return {

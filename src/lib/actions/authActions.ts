@@ -14,7 +14,7 @@ export async function loginAction(
   formData: FormData
 ): Promise<AuthActionState> {
   const email = String(formData.get("email") ?? "").trim();
-  const password = String(formData.get("password") ?? "").trim();
+  const password = String(formData.get("password") ?? "");
 
   if (!email || !password) {
     return { error: "Please enter both email and password." };

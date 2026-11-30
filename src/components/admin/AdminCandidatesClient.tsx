@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   Check,
@@ -214,14 +215,17 @@ export default function AdminCandidatesClient({
   const copyTimerRef = useRef<number | null>(null);
   const menuCloseTimerRef = useRef<number | null>(null);
 
+  const searchParams = useSearchParams();
+  const urlQuery = searchParams.get("q") ?? "";
+
   useEffect(() => {
     setCandidates(initialCandidates);
   }, [initialCandidates]);
 
   useEffect(() => {
-    const q = new URLSearchParams(window.location.search).get("q");
-    if (q) setSearchQuery(q);
-  }, []);
+    setSearchQuery(urlQuery);
+    setCurrentPage(1);
+  }, [urlQuery]);
 
   useEffect(() => {
     return () => {
