@@ -75,7 +75,12 @@ export interface RecruiterRequestPayload {
 
 export type PublicFormResult =
   | { success: true }
-  | { success: false; error: string; resumeRemoved?: boolean };
+  | {
+      success: false;
+      error: string;
+      resumeRemoved?: boolean;
+      jdRemoved?: boolean;
+    };
 
 const DOCUMENTS_BUCKET = "documents";
 const MAX_RESUME_BYTES = 5 * 1024 * 1024;
@@ -94,6 +99,91 @@ const CLEANUP_RATE_LIMIT = { limit: 20, windowMs: 15 * 60 * 1000 };
 const REGISTRATION_RATE_LIMIT = { limit: 5, windowMs: 15 * 60 * 1000 };
 const RECRUITER_RATE_LIMIT = { limit: 5, windowMs: 15 * 60 * 1000 };
 const JD_UPLOAD_RATE_LIMIT = { limit: 10, windowMs: 15 * 60 * 1000 };
+
+export interface RemovePendingJdInput {
+  jdPath: string;
+  jdUploadSignature: string;
+}
+
+async function removeUncommittedJdSafely(
+  adminSupabase: ReturnType<typeof createAdminClient>,
+  jdPath: string
+): Promise<boolean> {
+  if (!isValidJdPath(jdPath)) return false;
+
+  const { data: committedReq, error: lookupError } = await adminSupabase
+    .from("recruiter_requests")
+    .select("id")
+    .eq("jd_file_url", jdPath)
+    .limit(1)
+    .maybeSingle<{ id: string }>();
+
+  if (lookupError) {
+    console.error(
+      "[removeUncommittedJdSafely] Requisition JD lookup error:",
+      lookupError
+    );
+    return false;
+  }
+
+  if (committedReq) {
+    return false;
+  }
+
+  try {
+    const { error } = await adminSupabase.storage
+      .from(DOCUMENTS_BUCKET)
+      .remove([jdPath]);
+    if (error) {
+      console.error(
+        "[removeUncommittedJdSafely] Failed to remove JD from storage:",
+        error
+      );
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error(
+      "[removeUncommittedJdSafely] Exception while removing JD from storage:",
+      err
+    );
+    return false;
+  }
+}
+
+/**
+ * Deletes an unsubmitted JD document from the private `documents` bucket after
+ * validating path shape, non-expired HMAC signature, and confirming no
+ * committed requisition references the object.
+ */
+export async function removePendingJdAction(
+  input: RemovePendingJdInput
+): Promise<{ success: boolean }> {
+  try {
+    const clientIp = await getClientIp();
+    const rate = checkRateLimit(
+      `jd-cleanup:${clientIp}`,
+      CLEANUP_RATE_LIMIT
+    );
+    if (!rate.allowed) {
+      return { success: false };
+    }
+
+    const jdPath = String(input?.jdPath ?? "").trim();
+    const signature = String(input?.jdUploadSignature ?? "").trim();
+
+    if (!isValidJdPath(jdPath) || !verifyJdPathSignature(jdPath, signature)) {
+      return { success: false };
+    }
+
+    const adminSupabase = createAdminClient();
+    const removed = await removeUncommittedJdSafely(adminSupabase, jdPath);
+    return { success: removed };
+  } catch (err) {
+    console.error("[removePendingJdAction] Unexpected error:", err);
+    return { success: false };
+  }
+}
 
 const JD_PATH_RE = /^jds\/\d+-[0-9a-f-]+-[a-zA-Z0-9._-]+$/;
 
@@ -775,7 +865,34 @@ export async function submitRecruiterRequestAction(
       .toLowerCase();
     const phone = String(payload?.phone ?? "").trim();
     const phoneDigits = phone.replace(/\D/g, "");
-    const websiteUrl = String(payload?.websiteUrl ?? "").trim() || null;
+    const rawWebsiteUrl = String(payload?.websiteUrl ?? "").trim();
+    let websiteUrl: string | null = null;
+    if (rawWebsiteUrl) {
+      if (rawWebsiteUrl.length > 500) {
+        return {
+          success: false,
+          error: "Company website URL must be 500 characters or fewer.",
+        };
+      }
+      const withScheme = /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(rawWebsiteUrl)
+        ? rawWebsiteUrl
+        : `https://${rawWebsiteUrl}`;
+      try {
+        const parsedUrl = new URL(withScheme);
+        if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
+          return {
+            success: false,
+            error: "Please enter a valid http:// or https:// company website URL.",
+          };
+        }
+        websiteUrl = parsedUrl.href;
+      } catch {
+        return {
+          success: false,
+          error: "Please enter a valid company website URL.",
+        };
+      }
+    }
     const jobTitle = String(payload?.jobTitle ?? "").trim();
     const parsedOpenings = Math.floor(Number(payload?.openingsCount));
     const industry = String(payload?.industry ?? "").trim();
@@ -887,9 +1004,14 @@ export async function submitRecruiterRequestAction(
         storedSize > MAX_RESUME_BYTES ||
         !ALLOWED_MIME_TYPES.has(storedMime)
       ) {
+        const jdRemoved = await removeUncommittedJdSafely(
+          adminSupabase,
+          rawJdPath
+        );
         return {
           success: false,
           error: "Uploaded JD must be a valid PDF, DOC, or DOCX file up to 5 MB.",
+          ...(jdRemoved ? { jdRemoved: true } : {}),
         };
       }
 
@@ -929,6 +1051,9 @@ export async function submitRecruiterRequestAction(
       .insert(record);
 
     if (writeError) {
+      const jdRemoved = verifiedJdFileUrl
+        ? await removeUncommittedJdSafely(adminSupabase, verifiedJdFileUrl)
+        : false;
       console.error(
         "[submitRecruiterRequestAction] Supabase write error:",
         writeError
@@ -936,6 +1061,7 @@ export async function submitRecruiterRequestAction(
       return {
         success: false,
         error: "Unable to submit requisition right now. Please try again.",
+        ...(jdRemoved ? { jdRemoved: true } : {}),
       };
     }
 

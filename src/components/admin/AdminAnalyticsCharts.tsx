@@ -91,7 +91,7 @@ function MixTooltip({
   const pct = total > 0 ? Math.round((count / total) * 100) : 0;
 
   return (
-    <div className="rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 shadow-md">
+    <div className="rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 shadow-lg">
       <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
         {slice.name}
       </p>
@@ -234,45 +234,52 @@ export function AnalyticsDonutChart({
     : [{ name: "Empty", value: 1, lightColor: "#E4E4E7", darkColor: "#27272A" }];
 
   return (
-    <div className="flex flex-col items-center">
-      <div className="relative w-full h-[196px]">
-        {!mounted ? (
-          <div className="w-[164px] h-[164px] mx-auto mt-4 rounded-full border-[18px] border-zinc-100 dark:border-zinc-800 animate-pulse" />
-        ) : (
-          <ResponsiveContainer width="100%" height="100%">
-            <PieChart>
-              <Pie
-                data={chartData}
-                dataKey="value"
-                nameKey="name"
-                cx="50%"
-                cy="50%"
-                innerRadius={58}
-                outerRadius={82}
-                paddingAngle={hasData ? 3 : 0}
-                stroke="none"
-                isAnimationActive={false}
-              >
-                {chartData.map((slice) => (
-                  <Cell
-                    key={slice.name}
-                    fill={isDark ? slice.darkColor : slice.lightColor}
+    <div className="flex-1 flex flex-col items-center w-full">
+      <div className="flex-1 flex items-center justify-center my-4 w-full">
+        <div className="relative w-full h-[196px]">
+          {!mounted ? (
+            <div className="w-[164px] h-[164px] mx-auto mt-4 rounded-full border-[18px] border-zinc-100 dark:border-zinc-800 animate-pulse" />
+          ) : (
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={chartData}
+                  dataKey="value"
+                  nameKey="name"
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={58}
+                  outerRadius={82}
+                  paddingAngle={hasData ? 3 : 0}
+                  stroke="none"
+                  isAnimationActive={false}
+                >
+                  {chartData.map((slice) => (
+                    <Cell
+                      key={slice.name}
+                      fill={isDark ? slice.darkColor : slice.lightColor}
+                    />
+                  ))}
+                </Pie>
+                {hasData && (
+                  <Tooltip
+                    wrapperStyle={{ zIndex: 50, pointerEvents: "none" }}
+                    content={<MixTooltip total={ringTotal} />}
                   />
-                ))}
-              </Pie>
-              {hasData && <Tooltip content={<MixTooltip total={ringTotal} />} />}
-            </PieChart>
-          </ResponsiveContainer>
-        )}
+                )}
+              </PieChart>
+            </ResponsiveContainer>
+          )}
 
-        {/* Centered Ring Total */}
-        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-          <span className="font-heading text-[24px] font-bold text-zinc-950 dark:text-white leading-none tabular-nums">
-            {centerValue}
-          </span>
-          <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400 mt-1">
-            {centerLabel}
-          </span>
+          {/* Centered Ring Total */}
+          <div className="z-0 pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+            <span className="font-heading text-[24px] font-bold text-zinc-950 dark:text-white leading-none tabular-nums">
+              {centerValue}
+            </span>
+            <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400 mt-1">
+              {centerLabel}
+            </span>
+          </div>
         </div>
       </div>
 
@@ -282,16 +289,16 @@ export function AnalyticsDonutChart({
           {emptyMessage}
         </p>
       ) : (
-        <div className="mt-2 w-full grid grid-cols-2 gap-x-4 gap-y-2 pt-3 border-t border-zinc-100 dark:border-zinc-800">
+        <div className="mt-2 w-full grid grid-cols-2 gap-x-3 gap-y-2 pt-3 border-t border-zinc-100 dark:border-zinc-800">
           {slices.map((slice) => {
             const pct =
               ringTotal > 0 ? Math.round((slice.value / ringTotal) * 100) : 0;
             return (
               <div
                 key={slice.name}
-                className="flex items-center justify-between gap-2 text-[11.5px] min-w-0"
+                className="flex items-center justify-between gap-1.5 text-[11px] min-w-0"
               >
-                <span className="flex items-center gap-1.5 text-zinc-600 dark:text-zinc-400 truncate">
+                <span className="flex items-center gap-1.5 text-zinc-600 dark:text-zinc-400 min-w-0">
                   <span
                     className="w-2.5 h-2.5 rounded-sm shrink-0"
                     style={{

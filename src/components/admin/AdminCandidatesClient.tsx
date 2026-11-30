@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   Check,
@@ -214,14 +215,17 @@ export default function AdminCandidatesClient({
   const copyTimerRef = useRef<number | null>(null);
   const menuCloseTimerRef = useRef<number | null>(null);
 
+  const searchParams = useSearchParams();
+  const urlQuery = searchParams.get("q") ?? "";
+
   useEffect(() => {
     setCandidates(initialCandidates);
   }, [initialCandidates]);
 
   useEffect(() => {
-    const q = new URLSearchParams(window.location.search).get("q");
-    if (q) setSearchQuery(q);
-  }, []);
+    setSearchQuery(urlQuery);
+    setCurrentPage(1);
+  }, [urlQuery]);
 
   useEffect(() => {
     return () => {
@@ -813,11 +817,11 @@ export default function AdminCandidatesClient({
           </div>
         ) : (
           <>
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto subtle-scroll">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-zinc-200/80 dark:border-zinc-800/60 text-[12px] font-medium text-zinc-500 dark:text-zinc-400">
-                    <th className="py-3.5 pl-6 pr-3 whitespace-nowrap">
+                    <th className="py-3.5 pl-4 pr-2.5 min-[1400px]:px-4 whitespace-nowrap">
                       <button
                         type="button"
                         onClick={() => handleSort("name")}
@@ -832,7 +836,7 @@ export default function AdminCandidatesClient({
                       </button>
                     </th>
 
-                    <th className="py-3.5 px-3 whitespace-nowrap">
+                    <th className="py-3.5 px-2.5 min-[1400px]:px-4 whitespace-nowrap">
                       <button
                         type="button"
                         onClick={() => handleSort("role")}
@@ -847,9 +851,9 @@ export default function AdminCandidatesClient({
                       </button>
                     </th>
 
-                    <th className="py-3.5 px-3 whitespace-nowrap">Skills</th>
+                    <th className="py-3.5 px-2.5 min-[1400px]:px-4 whitespace-nowrap">Skills</th>
 
-                    <th className="py-3.5 px-3 whitespace-nowrap">
+                    <th className="py-3.5 px-2.5 min-[1400px]:px-4 whitespace-nowrap">
                       <button
                         type="button"
                         onClick={() => handleSort("availability")}
@@ -864,7 +868,7 @@ export default function AdminCandidatesClient({
                       </button>
                     </th>
 
-                    <th className="py-3.5 px-3 whitespace-nowrap">
+                    <th className="py-3.5 px-2.5 min-[1400px]:px-4 whitespace-nowrap">
                       <button
                         type="button"
                         onClick={() => handleSort("status")}
@@ -879,7 +883,7 @@ export default function AdminCandidatesClient({
                       </button>
                     </th>
 
-                    <th className="py-3.5 px-3 whitespace-nowrap">
+                    <th className="py-3.5 px-2.5 min-[1400px]:px-4 whitespace-nowrap">
                       <button
                         type="button"
                         onClick={() => handleSort("applied")}
@@ -894,7 +898,7 @@ export default function AdminCandidatesClient({
                       </button>
                     </th>
 
-                    <th className="py-3.5 pl-3 pr-6 text-center whitespace-nowrap">
+                    <th className="py-3.5 pl-2.5 pr-4 min-[1400px]:px-4 text-center whitespace-nowrap">
                       Action
                     </th>
                   </tr>
@@ -903,11 +907,11 @@ export default function AdminCandidatesClient({
                 <tbody className="divide-y divide-zinc-200/80 dark:divide-zinc-800/60">
                   {pagedCandidates.map((cand) => {
                     const visibleSkills =
-                      cand.keySkills.length > 3
+                      cand.keySkills.length > 2
                         ? cand.keySkills.slice(0, 2)
                         : cand.keySkills;
                     const extraSkillsCount =
-                      cand.keySkills.length > 3 ? cand.keySkills.length - 2 : 0;
+                      cand.keySkills.length > 2 ? cand.keySkills.length - 2 : 0;
                     const isImmediate =
                       cand.availability.trim().toLowerCase() === "immediate";
 
@@ -921,8 +925,8 @@ export default function AdminCandidatesClient({
                         className="hover:bg-zinc-50/80 dark:hover:bg-white/[0.02] transition-colors cursor-pointer"
                       >
                         {/* 1. Candidate */}
-                        <td className="py-3.5 pl-6 pr-3">
-                          <div className="flex items-center gap-3 min-w-0 max-w-[230px]">
+                        <td className="py-3.5 pl-4 pr-2.5 min-[1400px]:px-4">
+                          <div className="flex items-center gap-2.5 min-w-0 max-w-[150px] min-[1400px]:max-w-[185px]">
                             <span className="w-8 h-8 rounded-full bg-indigo-50 dark:bg-indigo-500/15 text-[#4B4AEF] dark:text-indigo-300 text-[11.5px] font-semibold flex items-center justify-center shrink-0">
                               {getInitials(cand.fullName)}
                             </span>
@@ -938,35 +942,33 @@ export default function AdminCandidatesClient({
                         </td>
 
                         {/* 2. Role & Exp */}
-                        <td className="py-3.5 px-3">
-                          <p
-                            title={`${cand.currentJobTitle} · ${cand.totalExperience}`}
-                            className="text-[12.5px] truncate max-w-[220px]"
-                          >
-                            <span className="font-medium text-zinc-800 dark:text-zinc-200">
+                        <td className="py-3.5 px-2.5 min-[1400px]:px-4">
+                          <div className="min-w-0">
+                            <p
+                              title={cand.currentJobTitle || undefined}
+                              className="text-[13px] font-medium text-zinc-900 dark:text-zinc-100 truncate max-w-[155px] min-[1400px]:max-w-[200px]"
+                            >
                               {cand.currentJobTitle || "—"}
-                            </span>
-                            {cand.totalExperience && (
-                              <span className="text-zinc-500 dark:text-zinc-400">
-                                {" "}
-                                &middot; {cand.totalExperience}
-                              </span>
-                            )}
-                          </p>
+                            </p>
+                            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                              {cand.totalExperience || "—"}
+                            </p>
+                          </div>
                         </td>
 
                         {/* 3. Skills */}
-                        <td className="py-3.5 px-3">
+                        <td className="py-3.5 px-2.5 min-[1400px]:px-4">
                           {cand.keySkills.length === 0 ? (
                             <span className="text-[12px] text-zinc-400 dark:text-zinc-500">
                               —
                             </span>
                           ) : (
-                            <div className="flex items-center gap-1 flex-nowrap max-w-[220px]">
+                            <div className="flex items-center gap-1 flex-nowrap max-w-[140px] min-[1400px]:max-w-[175px]">
                               {visibleSkills.map((skill) => (
                                 <span
                                   key={skill}
-                                  className="px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800/80 text-[11px] font-medium text-zinc-600 dark:text-zinc-300 truncate max-w-[92px]"
+                                  title={skill}
+                                  className="px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800/80 text-[11px] font-medium text-zinc-600 dark:text-zinc-300 truncate max-w-[54px] min-[1400px]:max-w-[70px]"
                                 >
                                   {skill}
                                 </span>
@@ -984,7 +986,7 @@ export default function AdminCandidatesClient({
                         </td>
 
                         {/* 4. Availability */}
-                        <td className="py-3.5 px-3 whitespace-nowrap">
+                        <td className="py-3.5 px-2.5 min-[1400px]:px-4 whitespace-nowrap">
                           <span
                             className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-[11.5px] font-medium border ${
                               isImmediate
@@ -997,17 +999,17 @@ export default function AdminCandidatesClient({
                         </td>
 
                         {/* 5. Status */}
-                        <td className="py-3.5 px-3 whitespace-nowrap">
+                        <td className="py-3.5 px-2.5 min-[1400px]:px-4 whitespace-nowrap">
                           <CandidateStatusBadge status={cand.status} />
                         </td>
 
                         {/* 6. Applied */}
-                        <td className="py-3.5 px-3 whitespace-nowrap text-[12.5px] text-zinc-600 dark:text-zinc-300 tabular-nums">
+                        <td className="py-3.5 px-2.5 min-[1400px]:px-4 whitespace-nowrap text-[12.5px] text-zinc-600 dark:text-zinc-300 tabular-nums">
                           {formatAppliedTableDate(cand)}
                         </td>
 
                         {/* 7. Action */}
-                        <td className="py-3.5 pl-3 pr-6 text-center whitespace-nowrap">
+                        <td className="py-3.5 pl-2.5 pr-4 min-[1400px]:px-4 text-center whitespace-nowrap">
                           <button
                             type="button"
                             data-candidate-menu-trigger="true"

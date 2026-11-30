@@ -441,7 +441,7 @@ export default function HrConsultingClient() {
 
               <div className="mt-8 flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5">
                 <Link
-                href="/hire-talent"
+                href="/contact"
                 className={`group inline-flex items-center justify-center gap-2 rounded-full bg-[#1C1D24] hover:bg-[#111218] text-white px-7 py-3.5 text-[0.9375rem] font-semibold shadow-pill transition-transform duration-200 ${
                     reducedMotion ? "" : "hover:-translate-y-0.5"
                   }`}
@@ -670,7 +670,7 @@ export default function HrConsultingClient() {
                           <Icon className="w-5 h-5 text-brand-primary" strokeWidth={2} />
                         </div>
                         <Link
-                      href="/hire-talent"
+                      href="/contact"
                       className="inline-flex items-center gap-1 rounded-full bg-white border border-slate-200/80 px-3.5 py-1.5 text-[0.75rem] font-semibold text-brand-ink hover:border-brand-primary hover:text-brand-primary transition-colors"
                     >
                           Enquire
@@ -740,7 +740,7 @@ export default function HrConsultingClient() {
               </div>
               <div className="shrink-0">
                 <Link
-                  href="/hire-talent"
+                  href="/contact"
                   className="inline-flex items-center justify-center gap-2 rounded-full bg-[#1C1D24] hover:bg-[#111218] text-white px-6 py-3.5 text-[0.875rem] font-semibold shadow-pill transition-colors duration-200"
                 >
                   Discuss Your HR Consulting Needs
@@ -916,7 +916,7 @@ export default function HrConsultingClient() {
 
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
               <Link
-                href="/hire-talent"
+                href="/contact"
                 className={`group inline-flex items-center justify-center gap-2 rounded-full bg-[#1C1D24] hover:bg-[#111218] text-white px-7 py-3.5 text-[0.875rem] font-semibold shadow-pill transition-transform duration-200 ${
                   reducedMotion ? "" : "hover:-translate-y-0.5"
                 }`}

@@ -37,14 +37,30 @@ export function useCandidateMutations(
       );
       patchCandidate(id, patch);
 
-      const result = await action();
-      if (!result.success && previous) {
-        setCandidates((prev) =>
-          prev.map((c) => (c.id === id ? previous : c))
-        );
-        patchCandidate(id, previous);
+      try {
+        const result = await action();
+        if (!result.success && previous) {
+          setCandidates((prev) =>
+            prev.map((c) => (c.id === id ? previous : c))
+          );
+          patchCandidate(id, previous);
+        }
+        return result;
+      } catch (err) {
+        if (previous) {
+          setCandidates((prev) =>
+            prev.map((c) => (c.id === id ? previous : c))
+          );
+          patchCandidate(id, previous);
+        }
+        return {
+          success: false,
+          error:
+            err instanceof Error && err.message
+              ? err.message
+              : "Request failed. Please try again.",
+        };
       }
-      return result;
     },
     [candidates, setCandidates, patchCandidate]
   );
@@ -65,12 +81,22 @@ export function useCandidateMutations(
 
   const handleDeleteCandidate = useCallback(
     async (id: string): Promise<PortalMutationResult> => {
-      const result = await deleteCandidateAction(id);
-      if (result.success) {
-        setCandidates((prev) => prev.filter((c) => c.id !== id));
-        removeCandidate(id);
+      try {
+        const result = await deleteCandidateAction(id);
+        if (result.success) {
+          setCandidates((prev) => prev.filter((c) => c.id !== id));
+          removeCandidate(id);
+        }
+        return result;
+      } catch (err) {
+        return {
+          success: false,
+          error:
+            err instanceof Error && err.message
+              ? err.message
+              : "Could not delete candidate. Please try again.",
+        };
       }
-      return result;
     },
     [setCandidates, removeCandidate]
   );
@@ -101,14 +127,30 @@ export function useRecruiterMutations(
       );
       patchRecruiter(id, patch);
 
-      const result = await action();
-      if (!result.success && previous) {
-        setRecruiters((prev) =>
-          prev.map((r) => (r.id === id ? previous : r))
-        );
-        patchRecruiter(id, previous);
+      try {
+        const result = await action();
+        if (!result.success && previous) {
+          setRecruiters((prev) =>
+            prev.map((r) => (r.id === id ? previous : r))
+          );
+          patchRecruiter(id, previous);
+        }
+        return result;
+      } catch (err) {
+        if (previous) {
+          setRecruiters((prev) =>
+            prev.map((r) => (r.id === id ? previous : r))
+          );
+          patchRecruiter(id, previous);
+        }
+        return {
+          success: false,
+          error:
+            err instanceof Error && err.message
+              ? err.message
+              : "Request failed. Please try again.",
+        };
       }
-      return result;
     },
     [recruiters, setRecruiters, patchRecruiter]
   );
@@ -129,12 +171,22 @@ export function useRecruiterMutations(
 
   const handleDeleteRecruiter = useCallback(
     async (id: string): Promise<PortalMutationResult> => {
-      const result = await deleteRecruiterRequestAction(id);
-      if (result.success) {
-        setRecruiters((prev) => prev.filter((r) => r.id !== id));
-        removeRecruiter(id);
+      try {
+        const result = await deleteRecruiterRequestAction(id);
+        if (result.success) {
+          setRecruiters((prev) => prev.filter((r) => r.id !== id));
+          removeRecruiter(id);
+        }
+        return result;
+      } catch (err) {
+        return {
+          success: false,
+          error:
+            err instanceof Error && err.message
+              ? err.message
+              : "Could not delete requisition. Please try again.",
+        };
       }
-      return result;
     },
     [setRecruiters, removeRecruiter]
   );

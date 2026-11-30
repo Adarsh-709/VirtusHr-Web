@@ -13,15 +13,22 @@ function parseAllowedAdminEmails(raw: string | undefined): Set<string> {
 /**
  * Pure Edge- and server-safe admin check.
  * Fails closed unless the authenticated Supabase user either holds
- * `app_metadata.role === 'admin'` or appears in `ADMIN_ALLOWED_EMAILS`.
+ * `app_metadata.role === 'admin'` or has a confirmed email in `ADMIN_ALLOWED_EMAILS`.
  */
 export function isAuthorizedAdminUser(
-  user: Pick<User, "email" | "app_metadata"> | null | undefined
+  user:
+    | Pick<User, "email" | "app_metadata" | "email_confirmed_at">
+    | null
+    | undefined
 ): boolean {
   if (!user) return false;
 
   if (user.app_metadata?.role === "admin") {
     return true;
+  }
+
+  if (!Boolean(user.email_confirmed_at)) {
+    return false;
   }
 
   const email = user.email?.trim().toLowerCase();
