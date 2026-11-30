@@ -42,6 +42,23 @@ interface RequisitionDetailDrawerProps {
   ) => Promise<PortalMutationResult>;
 }
 
+function getSafeHttpUrl(raw?: string | null): string | null {
+  const trimmed = raw?.trim();
+  if (!trimmed) return null;
+  const withScheme = /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed)
+    ? trimmed
+    : `https://${trimmed}`;
+  try {
+    const parsed = new URL(withScheme);
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+      return parsed.href;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 export default function RequisitionDetailDrawer({
   requisition,
   onClose,
@@ -60,6 +77,9 @@ export default function RequisitionDetailDrawer({
 
   useEffect(() => {
     setDraftNotes(requisition?.adminNotes ?? "");
+  }, [requisition?.id, requisition?.adminNotes]);
+
+  useEffect(() => {
     setSavingStatus(false);
     setStatusSaved(false);
     setSavingNotes(false);
@@ -68,7 +88,7 @@ export default function RequisitionDetailDrawer({
     setOpeningJd(false);
     setDownloadingJd(false);
     setJdError(null);
-  }, [requisition?.id, requisition?.adminNotes]);
+  }, [requisition?.id]);
 
   useEffect(() => {
     if (!requisition) return;
@@ -354,23 +374,38 @@ export default function RequisitionDetailDrawer({
                       Company Website
                     </dt>
                     <dd className="mt-0.5 text-[15px] font-medium text-zinc-950 dark:text-zinc-100 truncate">
-                      {requisition.websiteUrl ? (
-                        <a
-                          href={requisition.websiteUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 text-[#4B4AEF] dark:text-indigo-400 hover:underline"
-                        >
-                          <span className="truncate">
-                            {requisition.websiteUrl.replace(/^https?:\/\//, "")}
-                          </span>
-                          <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-                        </a>
-                      ) : (
-                        <span className="text-zinc-400 dark:text-zinc-500">
-                          Not provided
-                        </span>
-                      )}
+                      {(() => {
+                        if (!requisition.websiteUrl) {
+                          return (
+                            <span className="text-zinc-400 dark:text-zinc-500">
+                              Not provided
+                            </span>
+                          );
+                        }
+                        const safeHref = getSafeHttpUrl(requisition.websiteUrl);
+                        const displayLabel = requisition.websiteUrl.replace(
+                          /^https?:\/\//,
+                          ""
+                        );
+                        if (!safeHref) {
+                          return (
+                            <span className="truncate">
+                              {requisition.websiteUrl}
+                            </span>
+                          );
+                        }
+                        return (
+                          <a
+                            href={safeHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 text-[#4B4AEF] dark:text-indigo-400 hover:underline"
+                          >
+                            <span className="truncate">{displayLabel}</span>
+                            <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                          </a>
+                        );
+                      })()}
                     </dd>
                   </div>
                 </dl>
@@ -589,6 +624,7 @@ export default function RequisitionDetailDrawer({
                 <textarea
                   id="drawer-requisition-notes"
                   rows={4}
+                  maxLength={5000}
                   value={draftNotes}
                   onChange={(e) => {
                     setDraftNotes(e.target.value);
@@ -597,7 +633,10 @@ export default function RequisitionDetailDrawer({
                   placeholder="Track client follow-ups, shortlisted candidate batches, or interview dates..."
                   className="w-full min-h-[110px] rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 p-3.5 text-[14px] leading-relaxed text-zinc-950 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:bg-white dark:focus:bg-zinc-950 focus:border-indigo-500 resize-none"
                 />
-                <div className="flex justify-end">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-[11.5px] text-zinc-400 dark:text-zinc-500 tabular-nums">
+                    {draftNotes.length} / 5000
+                  </span>
                   <button
                     type="submit"
                     disabled={savingNotes}

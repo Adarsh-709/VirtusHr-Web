@@ -57,6 +57,9 @@ export default function CandidateDetailDrawer({
 
   useEffect(() => {
     setDraftNotes(candidate?.adminNotes ?? "");
+  }, [candidate?.id, candidate?.adminNotes]);
+
+  useEffect(() => {
     setSavingStatus(false);
     setStatusSaved(false);
     setSavingNotes(false);
@@ -65,7 +68,7 @@ export default function CandidateDetailDrawer({
     setOpeningResume(false);
     setDownloadingResume(false);
     setResumeError(null);
-  }, [candidate?.id, candidate?.adminNotes]);
+  }, [candidate?.id]);
 
   useEffect(() => {
     if (!candidate) return;
@@ -553,6 +556,7 @@ export default function CandidateDetailDrawer({
                 <textarea
                   id="drawer-candidate-notes"
                   rows={4}
+                  maxLength={5000}
                   value={draftNotes}
                   onChange={(e) => {
                     setDraftNotes(e.target.value);
@@ -561,7 +565,10 @@ export default function CandidateDetailDrawer({
                   placeholder="Add screening notes, notice period, or client interview feedback..."
                   className="w-full min-h-[110px] rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 p-3.5 text-[14px] leading-relaxed text-zinc-950 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:bg-white dark:focus:bg-zinc-950 focus:border-indigo-500 resize-none"
                 />
-                <div className="flex justify-end">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-[11.5px] text-zinc-400 dark:text-zinc-500 tabular-nums">
+                    {draftNotes.length} / 5000
+                  </span>
                   <button
                     type="submit"
                     disabled={savingNotes}
