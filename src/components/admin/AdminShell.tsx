@@ -11,6 +11,7 @@ import {
   ChevronDown,
   ExternalLink,
   LayoutGrid,
+  Loader2,
   LogOut,
   Menu,
   Moon,
@@ -67,6 +68,7 @@ function SidebarBody({
   onToggleDashboard,
   onToggleCollapse,
   onNavigate,
+  onRequestSignOut,
   isMobile = false,
 }: {
   pathname: string;
@@ -75,6 +77,7 @@ function SidebarBody({
   onToggleDashboard: () => void;
   onToggleCollapse?: () => void;
   onNavigate?: () => void;
+  onRequestSignOut: () => void;
   isMobile?: boolean;
 }) {
   return (
@@ -228,21 +231,103 @@ function SidebarBody({
           <ExternalLink className="w-[14px] h-[14px] shrink-0 text-zinc-400 dark:text-zinc-500" />
         </a>
 
-        <form action={logoutAction} className={collapsed ? "" : "w-full"}>
-          <button
-            type="submit"
-            title="Sign Out"
-            aria-label="Sign Out"
-            className={
-              collapsed
-                ? "w-10 h-10 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 flex items-center justify-center text-zinc-600 dark:text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors cursor-pointer"
-                : "w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-[12.5px] font-medium text-zinc-600 dark:text-zinc-300 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50/70 dark:hover:bg-rose-500/10 transition-colors cursor-pointer"
-            }
+        <button
+          type="button"
+          onClick={onRequestSignOut}
+          title="Sign Out"
+          aria-label="Sign Out"
+          className={
+            collapsed
+              ? "w-10 h-10 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 flex items-center justify-center text-zinc-600 dark:text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors cursor-pointer"
+              : "w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-[12.5px] font-medium text-zinc-600 dark:text-zinc-300 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50/70 dark:hover:bg-rose-500/10 transition-colors cursor-pointer"
+          }
+        >
+          {!collapsed && <span>Sign Out</span>}
+          <LogOut className="w-[14px] h-[14px] shrink-0" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function SignOutConfirmModal({
+  isOpen,
+  isSigningOut,
+  onClose,
+  onConfirm,
+}: {
+  isOpen: boolean;
+  isSigningOut: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+}) {
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !isSigningOut) {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, isSigningOut, onClose]);
+
+  if (!isOpen) return null;
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="signout-modal-title"
+      aria-describedby="signout-modal-description"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !isSigningOut) {
+          onClose();
+        }
+      }}
+      className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
+    >
+      <div className="bg-white dark:bg-zinc-900 rounded-2xl shadow-xl border border-slate-200 dark:border-zinc-800 max-w-sm w-full p-6 space-y-4">
+        <div className="space-y-1.5">
+          <h2
+            id="signout-modal-title"
+            className="font-heading text-base font-semibold text-zinc-950 dark:text-white"
           >
-            {!collapsed && <span>Sign Out</span>}
-            <LogOut className="w-[14px] h-[14px] shrink-0" />
+            Sign out of Admin Portal?
+          </h2>
+          <p
+            id="signout-modal-description"
+            className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed"
+          >
+            You will need to sign in again to access the dashboard and candidate data.
+          </p>
+        </div>
+
+        <div className="flex items-center justify-end gap-2.5 pt-1">
+          <button
+            type="button"
+            disabled={isSigningOut}
+            onClick={onClose}
+            className="px-4 py-2 rounded-xl text-sm font-medium border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 bg-white dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+          >
+            Cancel
           </button>
-        </form>
+          <button
+            type="button"
+            disabled={isSigningOut}
+            onClick={onConfirm}
+            className="inline-flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 text-white text-sm font-medium px-4 py-2 rounded-xl transition-colors disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer"
+          >
+            {isSigningOut ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Signing out...</span>
+              </>
+            ) : (
+              <span>Sign Out</span>
+            )}
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -273,6 +358,20 @@ export default function AdminShell({
   const [profileOpen, setProfileOpen] = useState(false);
   const [quickSearch, setQuickSearch] = useState("");
   const [searchFocused, setSearchFocused] = useState(false);
+  const [isSignOutModalOpen, setIsSignOutModalOpen] = useState(false);
+  const [isSigningOut, setIsSigningOut] = useState(false);
+
+  const handleConfirmSignOut = async () => {
+    if (isSigningOut) return;
+    setIsSigningOut(true);
+    try {
+      await logoutAction();
+    } catch {
+      // Fall through to hard redirect so all cached Next.js route data is cleared
+    } finally {
+      window.location.href = "/admin/login";
+    }
+  };
 
   const searchInputRef = useRef<HTMLInputElement>(null);
   const searchBoxRef = useRef<HTMLDivElement>(null);
@@ -461,6 +560,7 @@ export default function AdminShell({
           dashboardOpen={dashboardOpen}
           onToggleDashboard={() => setDashboardOpen((prev) => !prev)}
           onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
+          onRequestSignOut={() => setIsSignOutModalOpen(true)}
         />
       </aside>
 
@@ -498,6 +598,10 @@ export default function AdminShell({
                 dashboardOpen={dashboardOpen}
                 onToggleDashboard={() => setDashboardOpen((prev) => !prev)}
                 onNavigate={() => setMobileMenuOpen(false)}
+                onRequestSignOut={() => {
+                  setMobileMenuOpen(false);
+                  setIsSignOutModalOpen(true);
+                }}
                 isMobile
               />
             </motion.aside>
@@ -723,15 +827,17 @@ export default function AdminShell({
                     <ExternalLink className="w-[13.5px] h-[13.5px] text-zinc-400" />
                   </a>
 
-                  <form action={logoutAction}>
-                    <button
-                      type="submit"
-                      className="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-[12.5px] font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors cursor-pointer"
-                    >
-                      <span>Sign Out</span>
-                      <LogOut className="w-[13.5px] h-[13.5px]" />
-                    </button>
-                  </form>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileOpen(false);
+                      setIsSignOutModalOpen(true);
+                    }}
+                    className="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-[12.5px] font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors cursor-pointer"
+                  >
+                    <span>Sign Out</span>
+                    <LogOut className="w-[13.5px] h-[13.5px]" />
+                  </button>
                 </div>
               )}
             </div>
@@ -856,6 +962,15 @@ export default function AdminShell({
           </div>
         )}
       </AnimatePresence>
+
+      <SignOutConfirmModal
+        isOpen={isSignOutModalOpen}
+        isSigningOut={isSigningOut}
+        onClose={() => {
+          if (!isSigningOut) setIsSignOutModalOpen(false);
+        }}
+        onConfirm={handleConfirmSignOut}
+      />
     </div>
   );
 }
