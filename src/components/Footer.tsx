@@ -18,7 +18,7 @@ const CONSULTING_LINKS = [
   { label: "Org Design", href: "/organizational-design" },
   { label: "Performance & KPIs", href: "/performance-management" },
   { label: "Policy & ESOP", href: "/esop-design-advisory" },
-  { label: "Enquiry", href: "/hire-talent" },
+  { label: "Enquiry", href: "/contact" },
 ];
 
 const SERVICE_LINKS = [

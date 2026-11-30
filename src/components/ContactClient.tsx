@@ -334,7 +334,7 @@ export default function ContactClient() {
                   please use our dedicated form.
                 </p>
                 <Link
-                  href="/hire-talent"
+                  href="#contact-form"
                   className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-primary hover:text-brand-primaryHover transition-colors"
                 >
                   <span>HR Consulting Enquiry</span>
@@ -361,7 +361,11 @@ export default function ContactClient() {
                     Fill out the form below and our team will get back to you.
                   </p>
 
-                  <form onSubmit={handleSubmit} className="mt-7 space-y-6">
+                  <form
+                    id="contact-form"
+                    onSubmit={handleSubmit}
+                    className="mt-7 space-y-6 scroll-mt-28"
+                  >
                     {/* Basic Details */}
                     <div>
                       <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.08em] text-brand-primary mb-3.5">

@@ -616,7 +616,7 @@ export default function AboutClient() {
                       </button>
                     ) : (
                       <Link
-                        href="/hire-talent"
+                        href="/contact"
                         className="inline-flex items-center gap-1.5 text-[0.84375rem] font-semibold text-brand-ink group-hover:text-brand-primary transition-colors after:absolute after:inset-0"
                       >
                         <span>Enquire about {title}</span>
@@ -756,7 +756,7 @@ export default function AboutClient() {
 
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
               <Link
-                href="/hire-talent"
+                href="/contact"
                 className={`group inline-flex items-center justify-center gap-2 rounded-full bg-[#1C1D24] hover:bg-[#111218] text-white px-7 py-3.5 text-[0.875rem] font-semibold shadow-pill transition-all duration-200 ${
                   reducedMotion ? "" : "hover:-translate-y-0.5"
                 }`}
