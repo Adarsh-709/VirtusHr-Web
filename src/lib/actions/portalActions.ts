@@ -136,19 +136,37 @@ function isValidDocumentPath(path: string): boolean {
 
 const SUPABASE_PAGE_SIZE = 1000;
 
+function isStorageNotFoundError(err: {
+  message?: string;
+  statusCode?: string | number;
+}): boolean {
+  if (err.statusCode === 404 || err.statusCode === "404") return true;
+  return /not[\s_-]?found|does not exist/i.test(err.message ?? "");
+}
+
 export async function fetchCandidatesAction(): Promise<Candidate[]> {
   const adminUser = await requireAdminUser();
   if (!adminUser) return [];
 
   const adminSupabase = createAdminClient();
   const allRows: Array<Record<string, unknown>> = [];
+  let cursor: { created_at: string; id: string } | null = null;
 
-  for (let from = 0; ; from += SUPABASE_PAGE_SIZE) {
-    const { data, error } = await adminSupabase
+  for (;;) {
+    let query = adminSupabase
       .from("candidates")
       .select("*")
       .order("created_at", { ascending: false })
-      .range(from, from + SUPABASE_PAGE_SIZE - 1);
+      .order("id", { ascending: false })
+      .limit(SUPABASE_PAGE_SIZE);
+
+    if (cursor) {
+      query = query.or(
+        `created_at.lt.${cursor.created_at},and(created_at.eq.${cursor.created_at},id.lt.${cursor.id})`
+      );
+    }
+
+    const { data, error } = await query;
 
     if (error) {
       console.error("[fetchCandidatesAction] Supabase query failed:", error.message);
@@ -158,6 +176,10 @@ export async function fetchCandidatesAction(): Promise<Candidate[]> {
     if (!data || data.length === 0) break;
     allRows.push(...data);
     if (data.length < SUPABASE_PAGE_SIZE) break;
+
+    const last = data[data.length - 1];
+    if (!last?.created_at || !last?.id) break;
+    cursor = { created_at: String(last.created_at), id: String(last.id) };
   }
 
   return allRows.map((row) => ({
@@ -195,13 +217,23 @@ export async function fetchRecruiterRequestsAction(): Promise<
 
   const adminSupabase = createAdminClient();
   const allRows: Array<Record<string, unknown>> = [];
+  let cursor: { created_at: string; id: string } | null = null;
 
-  for (let from = 0; ; from += SUPABASE_PAGE_SIZE) {
-    const { data, error } = await adminSupabase
+  for (;;) {
+    let query = adminSupabase
       .from("recruiter_requests")
       .select("*")
       .order("created_at", { ascending: false })
-      .range(from, from + SUPABASE_PAGE_SIZE - 1);
+      .order("id", { ascending: false })
+      .limit(SUPABASE_PAGE_SIZE);
+
+    if (cursor) {
+      query = query.or(
+        `created_at.lt.${cursor.created_at},and(created_at.eq.${cursor.created_at},id.lt.${cursor.id})`
+      );
+    }
+
+    const { data, error } = await query;
 
     if (error) {
       console.error(
@@ -214,6 +246,10 @@ export async function fetchRecruiterRequestsAction(): Promise<
     if (!data || data.length === 0) break;
     allRows.push(...data);
     if (data.length < SUPABASE_PAGE_SIZE) break;
+
+    const last = data[data.length - 1];
+    if (!last?.created_at || !last?.id) break;
+    cursor = { created_at: String(last.created_at), id: String(last.id) };
   }
 
   return allRows.map((row) => ({
@@ -370,16 +406,6 @@ export async function deleteCandidateAction(
     return { success: false, error: "Candidate not found." };
   }
 
-  const { error: deleteError } = await adminSupabase
-    .from("candidates")
-    .delete()
-    .eq("id", candidateId);
-
-  if (deleteError) {
-    console.error("[deleteCandidateAction] Delete failed:", deleteError.message);
-    return { success: false, error: "Could not delete candidate." };
-  }
-
   const resumePath =
     typeof candidateRow.resume_url === "string"
       ? candidateRow.resume_url.trim()
@@ -391,12 +417,16 @@ export async function deleteCandidateAction(
         .from(DOCUMENTS_BUCKET)
         .remove([resumePath]);
 
-      if (storageError) {
+      if (storageError && !isStorageNotFoundError(storageError)) {
         console.error(
-          "[deleteCandidateAction] Failed to remove resume from storage after DB delete:",
+          "[deleteCandidateAction] Storage resume removal failed:",
           resumePath,
           storageError.message
         );
+        return {
+          success: false,
+          error: "Failed to remove attached file. Please retry.",
+        };
       }
     } else {
       console.warn(
@@ -404,6 +434,16 @@ export async function deleteCandidateAction(
         resumePath
       );
     }
+  }
+
+  const { error: deleteError } = await adminSupabase
+    .from("candidates")
+    .delete()
+    .eq("id", candidateId);
+
+  if (deleteError) {
+    console.error("[deleteCandidateAction] Delete failed:", deleteError.message);
+    return { success: false, error: "Could not delete candidate." };
   }
 
   revalidatePath("/admin");
@@ -505,6 +545,34 @@ export async function deleteRecruiterRequestAction(
     return { success: false, error: "Requisition not found." };
   }
 
+  const jdPath =
+    typeof reqRow.jd_file_url === "string" ? reqRow.jd_file_url.trim() : "";
+
+  if (jdPath) {
+    if (jdPath.startsWith("jds/") && isValidDocumentPath(jdPath)) {
+      const { error: storageError } = await adminSupabase.storage
+        .from(DOCUMENTS_BUCKET)
+        .remove([jdPath]);
+
+      if (storageError && !isStorageNotFoundError(storageError)) {
+        console.error(
+          "[deleteRecruiterRequestAction] Storage JD removal failed:",
+          jdPath,
+          storageError.message
+        );
+        return {
+          success: false,
+          error: "Failed to remove attached file. Please retry.",
+        };
+      }
+    } else {
+      console.warn(
+        "[deleteRecruiterRequestAction] Skipping unexpected JD path:",
+        jdPath
+      );
+    }
+  }
+
   const { error: deleteError } = await adminSupabase
     .from("recruiter_requests")
     .delete()
@@ -516,30 +584,6 @@ export async function deleteRecruiterRequestAction(
       deleteError.message
     );
     return { success: false, error: "Could not delete requisition." };
-  }
-
-  const jdPath =
-    typeof reqRow.jd_file_url === "string" ? reqRow.jd_file_url.trim() : "";
-
-  if (jdPath) {
-    if (jdPath.startsWith("jds/") && isValidDocumentPath(jdPath)) {
-      const { error: storageError } = await adminSupabase.storage
-        .from(DOCUMENTS_BUCKET)
-        .remove([jdPath]);
-
-      if (storageError) {
-        console.error(
-          "[deleteRecruiterRequestAction] Failed to remove JD from storage after DB delete:",
-          jdPath,
-          storageError.message
-        );
-      }
-    } else {
-      console.warn(
-        "[deleteRecruiterRequestAction] Skipping unexpected JD path:",
-        jdPath
-      );
-    }
   }
 
   revalidatePath("/admin");
