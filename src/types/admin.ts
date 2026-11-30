@@ -98,3 +98,12 @@ export interface PortalMutationResult {
   success: boolean;
   error?: string;
 }
+
+export interface TeamMember {
+  id: string;
+  email: string;
+  role: "super_admin" | "admin";
+  status: "Active" | "Invited";
+  createdAt: string;
+  lastSignInAt: string | null;
+}

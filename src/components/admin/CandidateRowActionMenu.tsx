@@ -11,6 +11,7 @@ import {
   Trash2,
   XCircle,
 } from "lucide-react";
+import { useAdminData } from "@/components/admin/AdminContext";
 import type { Candidate, CandidateStatus } from "@/types/admin";
 
 export interface RowActionMenuAnchor {
@@ -57,6 +58,8 @@ export default function CandidateRowActionMenu({
   onRequestDelete,
 }: CandidateRowActionMenuProps) {
   const menuRef = useRef<HTMLDivElement>(null);
+  const { userRole } = useAdminData();
+  const isSuperAdmin = userRole === "super_admin";
 
   useEffect(() => {
     if (!anchor) return;
@@ -171,20 +174,24 @@ export default function CandidateRowActionMenu({
         );
       })}
 
-      <div className="my-1 border-t border-zinc-200/70 dark:border-zinc-800" />
+      {isSuperAdmin && (
+        <>
+          <div className="my-1 border-t border-zinc-200/70 dark:border-zinc-800" />
 
-      <button
-        type="button"
-        role="menuitem"
-        onClick={() => {
-          onRequestDelete(candidate);
-          onClose();
-        }}
-        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[12.5px] font-medium text-red-600 dark:text-rose-400 hover:bg-red-50 dark:hover:bg-rose-500/10 transition-colors"
-      >
-        <Trash2 className="w-[15px] h-[15px] shrink-0" />
-        <span>Delete Candidate</span>
-      </button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              onRequestDelete(candidate);
+              onClose();
+            }}
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[12.5px] font-medium text-red-600 dark:text-rose-400 hover:bg-red-50 dark:hover:bg-rose-500/10 transition-colors"
+          >
+            <Trash2 className="w-[15px] h-[15px] shrink-0" />
+            <span>Delete Candidate</span>
+          </button>
+        </>
+      )}
     </div>
   );
 }

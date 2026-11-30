@@ -21,6 +21,7 @@ import {
   Search,
   Sun,
   Users,
+  UsersRound,
   X,
 } from "lucide-react";
 import { VirtusHexLogo } from "@/components/BrandMarks";
@@ -61,10 +62,18 @@ const DASHBOARD_LINKS = [
   },
 ] as const;
 
+const TEAM_NAV_LINK = {
+  href: "/admin/team",
+  label: "Team",
+  icon: UsersRound,
+  exact: false,
+} as const;
+
 function SidebarBody({
   pathname,
   collapsed,
   dashboardOpen,
+  isSuperAdmin,
   onToggleDashboard,
   onToggleCollapse,
   onNavigate,
@@ -74,12 +83,16 @@ function SidebarBody({
   pathname: string;
   collapsed: boolean;
   dashboardOpen: boolean;
+  isSuperAdmin: boolean;
   onToggleDashboard: () => void;
   onToggleCollapse?: () => void;
   onNavigate?: () => void;
   onRequestSignOut: () => void;
   isMobile?: boolean;
 }) {
+  const navLinks = isSuperAdmin
+    ? [...DASHBOARD_LINKS, TEAM_NAV_LINK]
+    : DASHBOARD_LINKS;
   return (
     <div className="flex flex-col justify-between h-full">
       <div>
@@ -150,7 +163,7 @@ function SidebarBody({
 
               {dashboardOpen && (
                 <div className="mt-1.5 ml-3 pl-3 border-l border-zinc-200 dark:border-zinc-800 space-y-1">
-                  {DASHBOARD_LINKS.map((item) => {
+                  {navLinks.map((item) => {
                     const Icon = item.icon;
                     const isActive = item.exact
                       ? pathname === item.href
@@ -176,7 +189,7 @@ function SidebarBody({
             </div>
           ) : (
             <div className="flex flex-col items-center gap-2">
-              {DASHBOARD_LINKS.map((item) => {
+              {navLinks.map((item) => {
                 const Icon = item.icon;
                 const isActive = item.exact
                   ? pathname === item.href
@@ -342,7 +355,8 @@ export default function AdminShell({
   const initials = getEmailInitials(adminEmail);
   const pathname = usePathname();
   const router = useRouter();
-  const { candidates, recruiters } = useAdminData();
+  const { candidates, recruiters, userRole } = useAdminData();
+  const isSuperAdmin = userRole === "super_admin";
   const { theme, toggleTheme } = useAdminTheme();
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -552,6 +566,7 @@ export default function AdminShell({
           pathname={pathname}
           collapsed={sidebarCollapsed}
           dashboardOpen={dashboardOpen}
+          isSuperAdmin={isSuperAdmin}
           onToggleDashboard={() => setDashboardOpen((prev) => !prev)}
           onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
           onRequestSignOut={() => setIsSignOutModalOpen(true)}
@@ -590,6 +605,7 @@ export default function AdminShell({
                 pathname={pathname}
                 collapsed={false}
                 dashboardOpen={dashboardOpen}
+                isSuperAdmin={isSuperAdmin}
                 onToggleDashboard={() => setDashboardOpen((prev) => !prev)}
                 onNavigate={() => setMobileMenuOpen(false)}
                 onRequestSignOut={() => {

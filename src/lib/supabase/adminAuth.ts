@@ -1,8 +1,18 @@
 import type { User } from "@supabase/supabase-js";
-import { isAuthorizedAdminUser } from "@/lib/supabase/adminAllowlist";
+import {
+  isAuthorizedAdminUser,
+  isSuperAdminUser,
+  resolveAdminRole,
+  type AdminRole,
+} from "@/lib/supabase/adminAllowlist";
 import { createClient } from "@/lib/supabase/server";
 
-export { isAuthorizedAdminUser };
+export {
+  isAuthorizedAdminUser,
+  isSuperAdminUser,
+  resolveAdminRole,
+  type AdminRole,
+};
 
 /**
  * Verifies the logged-in user via `supabase.auth.getUser()` and checks admin
