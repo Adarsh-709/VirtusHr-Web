@@ -294,7 +294,11 @@ export default function ServicesSection() {
 
                   <div className="mt-4">
                     <Link
-                      href="/hire-talent"
+                      href={
+                        service.id === "hr-consulting"
+                          ? "/hr-consulting"
+                          : "/hire-talent"
+                      }
                       className="inline-flex items-center gap-1.5 text-[0.84375rem] font-semibold text-brand-ink group-hover:text-brand-primary transition-colors duration-200 focus:outline-none focus-visible:underline after:absolute after:inset-0 after:z-10"
                     >
                       <span>Explore {service.title}</span>

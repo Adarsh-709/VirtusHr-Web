@@ -258,7 +258,7 @@ export default function HrServicesClient() {
               className="mt-9 flex justify-center"
             >
               <Link
-                href="/hire-talent"
+                href="/contact"
                 className={`group inline-flex items-center justify-center gap-2 rounded-full bg-[#1C1D24] hover:bg-[#111218] text-white px-8 py-4 text-[0.90625rem] font-semibold shadow-[0_14px_28px_-12px_rgba(22,24,34,0.45)] transition-transform duration-200 ${
                   reducedMotion ? "" : "hover:-translate-y-0.5"
                 }`}
@@ -573,7 +573,7 @@ export default function HrServicesClient() {
 
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
               <Link
-                href="/hire-talent"
+                href="/contact"
                 className={`group inline-flex items-center justify-center gap-2 rounded-full bg-[#1C1D24] hover:bg-[#111218] text-white px-7 py-3.5 text-[0.875rem] font-semibold shadow-pill transition-transform duration-200 ${
                   reducedMotion ? "" : "hover:-translate-y-0.5"
                 }`}
