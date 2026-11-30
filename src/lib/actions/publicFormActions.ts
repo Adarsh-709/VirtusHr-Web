@@ -2,6 +2,13 @@
 
 import crypto from "node:crypto";
 import { revalidatePath } from "next/cache";
+import {
+  normalizeEmail,
+  normalizeJobTitle,
+  normalizeSkillLabel,
+  normalizeStateOrCountry,
+  normalizeTitleCase,
+} from "@/lib/formatters/candidateText";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -24,7 +31,9 @@ export interface CandidateRegistrationPayload {
   fullName: string;
   email: string;
   phone: string;
-  currentCityState: string;
+  currentCity: string;
+  currentState: string;
+  currentCityState?: string;
   nationality: string;
   highestQualification: string;
   totalExperience: string;
@@ -359,12 +368,12 @@ function normalizeKeySkills(skills: unknown): string[] {
   const cleaned: string[] = [];
 
   for (const item of skills) {
-    const trimmed = String(item ?? "").trim().slice(0, 80);
-    if (!trimmed) continue;
-    const lower = trimmed.toLowerCase();
+    const normalized = normalizeSkillLabel(String(item ?? "")).slice(0, 80);
+    if (!normalized) continue;
+    const lower = normalized.toLowerCase();
     if (seen.has(lower)) continue;
     seen.add(lower);
-    cleaned.push(trimmed);
+    cleaned.push(normalized);
     if (cleaned.length >= 50) break;
   }
 
@@ -596,16 +605,25 @@ export async function submitCandidateRegistrationAction(
       };
     }
 
-    const fullName = String(payload?.fullName ?? "").trim();
-    const normalizedEmail = String(payload?.email ?? "").trim().toLowerCase();
+    const fullName = normalizeTitleCase(String(payload?.fullName ?? ""));
+    const normalizedEmail = normalizeEmail(String(payload?.email ?? ""));
     const phone = String(payload?.phone ?? "").trim();
-    const currentCityState = String(payload?.currentCityState ?? "").trim();
-    const nationality = String(payload?.nationality ?? "").trim();
+    const currentCity = normalizeTitleCase(String(payload?.currentCity ?? ""));
+    const currentState = normalizeStateOrCountry(
+      String(payload?.currentState ?? "")
+    );
+    const currentCityState =
+      currentCity && currentState
+        ? `${currentCity}, ${currentState}`
+        : String(payload?.currentCityState ?? "").trim();
+    const nationality = normalizeTitleCase(String(payload?.nationality ?? ""));
     const highestQualification = String(
       payload?.highestQualification ?? ""
     ).trim();
     const totalExperience = String(payload?.totalExperience ?? "").trim();
-    const currentJobTitle = String(payload?.currentJobTitle ?? "").trim();
+    const currentJobTitle = normalizeJobTitle(
+      String(payload?.currentJobTitle ?? "")
+    );
     const industry = String(payload?.industry ?? "").trim();
     const preferredIndustry = String(payload?.preferredIndustry ?? "").trim();
     const availability = String(payload?.availability ?? "").trim();
@@ -619,8 +637,12 @@ export async function submitCandidateRegistrationAction(
       normalizedEmail.length > 254 ||
       phoneDigits.length < 10 ||
       phone.length > 40 ||
+      !currentCity ||
+      currentCity.length > 100 ||
+      !currentState ||
+      currentState.length > 100 ||
       !currentCityState ||
-      currentCityState.length > 150 ||
+      currentCityState.length > 210 ||
       !nationality ||
       nationality.length > 100 ||
       !highestQualification ||
@@ -751,6 +773,8 @@ export async function submitCandidateRegistrationAction(
       full_name: fullName,
       email: normalizedEmail,
       phone,
+      current_city: currentCity,
+      current_state: currentState,
       current_city_state: currentCityState,
       nationality,
       highest_qualification: highestQualification,
