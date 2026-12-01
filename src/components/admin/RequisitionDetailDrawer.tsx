@@ -13,6 +13,7 @@ import {
   Save,
   X,
 } from "lucide-react";
+import RecommendedCandidatesSection from "@/components/admin/RecommendedCandidatesSection";
 import { RecruiterStatusBadge } from "@/components/admin/StatusBadge";
 import {
   RECRUITER_STATUSES,
@@ -21,7 +22,11 @@ import {
   getInitials,
   getResumeFormatLabel,
 } from "@/components/admin/adminStyles";
-import { getSignedDocumentUrlAction } from "@/lib/actions/portalActions";
+import {
+  getRecommendedCandidatesAction,
+  getSignedDocumentUrlAction,
+} from "@/lib/actions/portalActions";
+import type { CandidateRecommendation } from "@/lib/matching/candidateMatcher";
 import { EASE_OUT_QUINT } from "@/lib/motion";
 import type {
   PortalMutationResult,
@@ -74,6 +79,11 @@ export default function RequisitionDetailDrawer({
   const [openingJd, setOpeningJd] = useState(false);
   const [downloadingJd, setDownloadingJd] = useState(false);
   const [jdError, setJdError] = useState<string | null>(null);
+  const [recommendations, setRecommendations] = useState<
+    CandidateRecommendation[]
+  >([]);
+  const [loadingRecs, setLoadingRecs] = useState(false);
+  const [recsError, setRecsError] = useState<string | null>(null);
 
   useEffect(() => {
     setDraftNotes(requisition?.adminNotes ?? "");
@@ -88,6 +98,45 @@ export default function RequisitionDetailDrawer({
     setOpeningJd(false);
     setDownloadingJd(false);
     setJdError(null);
+  }, [requisition?.id]);
+
+  useEffect(() => {
+    const reqId = requisition?.id;
+    if (!reqId) {
+      setRecommendations([]);
+      setLoadingRecs(false);
+      setRecsError(null);
+      return;
+    }
+
+    let cancelled = false;
+    setLoadingRecs(true);
+    setRecsError(null);
+
+    void getRecommendedCandidatesAction(reqId)
+      .then((result) => {
+        if (cancelled) return;
+        if (!result.success) {
+          setRecommendations([]);
+          setRecsError(result.error);
+          return;
+        }
+        setRecommendations(result.recommendations);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setRecommendations([]);
+        setRecsError("Unable to load candidate recommendations.");
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoadingRecs(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [requisition?.id]);
 
   useEffect(() => {
@@ -600,7 +649,15 @@ export default function RequisitionDetailDrawer({
                 )}
               </section>
 
-              {/* 7. Admin Notes */}
+              {/* 7. Recommended Candidates (Rule-Based Top <= 5) */}
+              <RecommendedCandidatesSection
+                recommendations={recommendations}
+                loading={loadingRecs}
+                error={recsError}
+                onNavigate={onClose}
+              />
+
+              {/* 8. Admin Notes */}
               <form onSubmit={handleSaveNotes} className="space-y-3">
                 <div className="flex items-center justify-between">
                   <label
