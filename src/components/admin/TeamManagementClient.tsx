@@ -25,11 +25,13 @@ import type { TeamMember } from "@/types/admin";
 interface TeamManagementClientProps {
   initialMembers: TeamMember[];
   currentUserId: string;
+  isSuperAdmin: boolean;
 }
 
 export default function TeamManagementClient({
   initialMembers,
   currentUserId,
+  isSuperAdmin,
 }: TeamManagementClientProps) {
   const [members, setMembers] = useState<TeamMember[]>(initialMembers);
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -184,19 +186,26 @@ export default function TeamManagementClient({
             HR Portal Staff &amp; Access
           </h2>
           <p className="text-[12.5px] text-zinc-500 dark:text-zinc-400 mt-0.5">
-            Invite recruiters by email or revoke portal access. Standard admins
-            cannot delete candidate or requisition records.
+            {isSuperAdmin
+              ? "Invite recruiters by email or revoke portal access. Standard admins cannot delete candidate or requisition records."
+              : "View VirtusHR Admin Portal team members and their assigned roles."}
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handleOpenInvite}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#4B4AEF] hover:bg-[#3F3EE0] text-white text-[13px] font-semibold px-4 py-2.5 shadow-sm transition-colors shrink-0 cursor-pointer"
-        >
-          <UserPlus className="w-4 h-4" />
-          <span>Invite Member</span>
-        </button>
+        {isSuperAdmin ? (
+          <button
+            type="button"
+            onClick={handleOpenInvite}
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#4B4AEF] hover:bg-[#3F3EE0] text-white text-[13px] font-semibold px-4 py-2.5 shadow-sm transition-colors shrink-0 cursor-pointer"
+          >
+            <UserPlus className="w-4 h-4" />
+            <span>Invite Member</span>
+          </button>
+        ) : (
+          <span className="inline-flex items-center rounded-full bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 px-3 py-1 text-[12px] font-medium text-zinc-600 dark:text-zinc-300 shrink-0">
+            Directory View (Read-Only)
+          </span>
+        )}
       </div>
 
       {actionError && (
@@ -243,7 +252,9 @@ export default function TeamManagementClient({
                     <th className="py-3 px-4">Status</th>
                     <th className="py-3 px-4">Added</th>
                     <th className="py-3 px-4">Last Sign In</th>
-                    <th className="py-3 px-5 text-right">Access</th>
+                    {isSuperAdmin && (
+                      <th className="py-3 px-5 text-right">Actions</th>
+                    )}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-200/80 dark:divide-zinc-800/80 text-[13px]">
@@ -306,50 +317,52 @@ export default function TeamManagementClient({
                             ? formatAdminDate(member.lastSignInAt)
                             : "Never"}
                         </td>
-                        <td className="py-3.5 px-5 text-right">
-                          <div className="inline-flex items-center justify-end gap-2">
-                            <button
-                              type="button"
-                              disabled={
-                                member.status !== "Active" ||
-                                resettingUserId !== null
-                              }
-                              title={
-                                member.status !== "Active"
-                                  ? "Available after the member accepts their invitation"
-                                  : `Send password reset link to ${member.email}`
-                              }
-                              onClick={() => void handleSendResetLink(member)}
-                              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-200 px-2.5 py-1.5 text-[12px] font-medium transition-colors disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
-                            >
-                              {resettingUserId === member.id ? (
-                                <>
-                                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                                  <span>Sending...</span>
-                                </>
-                              ) : (
-                                <>
-                                  <KeyRound className="w-3.5 h-3.5" />
-                                  <span>Send Reset Link</span>
-                                </>
-                              )}
-                            </button>
-
-                            {!isSuper && !isSelf && (
+                        {isSuperAdmin && (
+                          <td className="py-3.5 px-5 text-right">
+                            <div className="inline-flex items-center justify-end gap-2">
                               <button
                                 type="button"
-                                onClick={() => {
-                                  setRevokeError(null);
-                                  setMemberPendingRevoke(member);
-                                }}
-                                className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 dark:border-rose-500/30 bg-red-50/70 dark:bg-rose-500/10 hover:bg-red-100 dark:hover:bg-rose-500/20 text-red-700 dark:text-rose-300 px-2.5 py-1.5 text-[12px] font-medium transition-colors cursor-pointer"
+                                disabled={
+                                  member.status !== "Active" ||
+                                  resettingUserId !== null
+                                }
+                                title={
+                                  member.status !== "Active"
+                                    ? "Available after the member accepts their invitation"
+                                    : `Send password reset link to ${member.email}`
+                                }
+                                onClick={() => void handleSendResetLink(member)}
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-200 px-2.5 py-1.5 text-[12px] font-medium transition-colors disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
                               >
-                                <Trash2 className="w-3.5 h-3.5" />
-                                <span>Revoke</span>
+                                {resettingUserId === member.id ? (
+                                  <>
+                                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                    <span>Sending...</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <KeyRound className="w-3.5 h-3.5" />
+                                    <span>Send Reset Link</span>
+                                  </>
+                                )}
                               </button>
-                            )}
-                          </div>
-                        </td>
+
+                              {!isSuper && !isSelf && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setRevokeError(null);
+                                    setMemberPendingRevoke(member);
+                                  }}
+                                  className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 dark:border-rose-500/30 bg-red-50/70 dark:bg-rose-500/10 hover:bg-red-100 dark:hover:bg-rose-500/20 text-red-700 dark:text-rose-300 px-2.5 py-1.5 text-[12px] font-medium transition-colors cursor-pointer"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                  <span>Revoke</span>
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        )}
                       </tr>
                     );
                   })}
@@ -398,43 +411,45 @@ export default function TeamManagementClient({
                         </span>
                       )}
 
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          disabled={
-                            member.status !== "Active" ||
-                            resettingUserId !== null
-                          }
-                          onClick={() => void handleSendResetLink(member)}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-200 px-2.5 py-1 text-[12px] font-medium disabled:opacity-45 disabled:cursor-not-allowed"
-                        >
-                          {resettingUserId === member.id ? (
-                            <>
-                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                              <span>Sending...</span>
-                            </>
-                          ) : (
-                            <>
-                              <KeyRound className="w-3.5 h-3.5" />
-                              <span>Send Reset Link</span>
-                            </>
-                          )}
-                        </button>
-
-                        {!isSuper && !isSelf && (
+                      {isSuperAdmin && (
+                        <div className="flex items-center gap-2">
                           <button
                             type="button"
-                            onClick={() => {
-                              setRevokeError(null);
-                              setMemberPendingRevoke(member);
-                            }}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 dark:border-rose-500/30 bg-red-50/70 dark:bg-rose-500/10 text-red-700 dark:text-rose-300 px-2.5 py-1 text-[12px] font-medium"
+                            disabled={
+                              member.status !== "Active" ||
+                              resettingUserId !== null
+                            }
+                            onClick={() => void handleSendResetLink(member)}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-200 px-2.5 py-1 text-[12px] font-medium disabled:opacity-45 disabled:cursor-not-allowed"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
-                            <span>Revoke</span>
+                            {resettingUserId === member.id ? (
+                              <>
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                <span>Sending...</span>
+                              </>
+                            ) : (
+                              <>
+                                <KeyRound className="w-3.5 h-3.5" />
+                                <span>Send Reset Link</span>
+                              </>
+                            )}
                           </button>
-                        )}
-                      </div>
+
+                          {!isSuper && !isSelf && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setRevokeError(null);
+                                setMemberPendingRevoke(member);
+                              }}
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 dark:border-rose-500/30 bg-red-50/70 dark:bg-rose-500/10 text-red-700 dark:text-rose-300 px-2.5 py-1 text-[12px] font-medium"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span>Revoke</span>
+                            </button>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </div>
                 );
@@ -445,7 +460,7 @@ export default function TeamManagementClient({
       </section>
 
       {/* Invite Modal */}
-      {inviteOpen && (
+      {isSuperAdmin && inviteOpen && (
         <div
           role="dialog"
           aria-modal="true"
@@ -545,7 +560,7 @@ export default function TeamManagementClient({
       )}
 
       {/* Revoke Access Confirmation Modal */}
-      {memberPendingRevoke && (
+      {isSuperAdmin && memberPendingRevoke && (
         <div
           role="dialog"
           aria-modal="true"

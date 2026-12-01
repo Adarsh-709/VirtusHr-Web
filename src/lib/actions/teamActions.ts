@@ -44,7 +44,10 @@ async function assertSuperAdmin(): Promise<User> {
 }
 
 export async function fetchTeamMembersAction(): Promise<TeamMember[]> {
-  await assertSuperAdmin();
+  const adminUser = await requireAdminUser();
+  if (!adminUser) {
+    throw new Error("Unauthorized");
+  }
   const adminSupabase = createAdminClient();
   const allUsers: User[] = [];
 

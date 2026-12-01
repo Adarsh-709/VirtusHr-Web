@@ -11,16 +11,13 @@ export default async function AdminTeamPage() {
     redirect("/admin/login");
   }
 
-  if (!isSuperAdminUser(adminUser)) {
-    redirect("/admin");
-  }
-
   const members = await fetchTeamMembersAction();
 
   return (
     <TeamManagementClient
       initialMembers={members}
       currentUserId={adminUser.id}
+      isSuperAdmin={isSuperAdminUser(adminUser)}
     />
   );
 }
