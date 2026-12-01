@@ -8,7 +8,7 @@ import {
   fetchCandidatesAction,
   fetchRecruiterRequestsAction,
 } from "@/lib/actions/portalActions";
-import { requireAdminUser } from "@/lib/supabase/adminAuth";
+import { requireAdminUser, resolveAdminRole } from "@/lib/supabase/adminAuth";
 import type { AdminActivityItem } from "@/types/admin";
 
 export const dynamic = "force-dynamic";
@@ -32,6 +32,8 @@ export default async function AdminLayout({
   if (!adminUser) {
     redirect("/admin/login");
   }
+
+  const userRole = resolveAdminRole(adminUser);
 
   const [candidates, requisitions] = await Promise.all([
     fetchCandidatesAction(),
@@ -69,6 +71,7 @@ export default async function AdminLayout({
   return (
     <AdminThemeProvider>
       <AdminProvider
+        userRole={userRole}
         initialCandidates={candidates}
         initialRequisitions={requisitions}
       >

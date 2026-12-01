@@ -8,9 +8,11 @@ import {
   useMemo,
   useState,
 } from "react";
+import type { AdminRole } from "@/lib/supabase/adminAllowlist";
 import type { Candidate, RecruiterRequest } from "@/types/admin";
 
 interface AdminContextValue {
+  userRole: AdminRole;
   candidates: Candidate[];
   recruiters: RecruiterRequest[];
   patchCandidate: (id: string, patch: Partial<Candidate>) => void;
@@ -23,10 +25,12 @@ const AdminContext = createContext<AdminContextValue | null>(null);
 
 export function AdminProvider({
   children,
+  userRole,
   initialCandidates,
   initialRequisitions,
 }: {
   children: React.ReactNode;
+  userRole: AdminRole;
   initialCandidates: Candidate[];
   initialRequisitions: RecruiterRequest[];
 }) {
@@ -70,6 +74,7 @@ export function AdminProvider({
 
   const value = useMemo<AdminContextValue>(
     () => ({
+      userRole,
       candidates,
       recruiters,
       patchCandidate,
@@ -78,6 +83,7 @@ export function AdminProvider({
       removeRecruiter,
     }),
     [
+      userRole,
       candidates,
       recruiters,
       patchCandidate,

@@ -38,8 +38,10 @@ export async function proxy(request: NextRequest) {
 
   const isAdmin = isAuthorizedAdminUser(user);
   const { pathname } = request.nextUrl;
+  const isLoginPage = pathname === "/admin/login";
+  const isSetPasswordPage = pathname === "/admin/set-password";
 
-  if (!isAdmin && pathname !== "/admin/login") {
+  if (!isAdmin && !isLoginPage && !isSetPasswordPage) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/admin/login";
     const redirectResponse = NextResponse.redirect(loginUrl);
@@ -49,7 +51,7 @@ export async function proxy(request: NextRequest) {
     return redirectResponse;
   }
 
-  if (isAdmin && pathname === "/admin/login") {
+  if (isAdmin && isLoginPage) {
     const adminUrl = request.nextUrl.clone();
     adminUrl.pathname = "/admin";
     const redirectResponse = NextResponse.redirect(adminUrl);

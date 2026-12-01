@@ -19,8 +19,10 @@ import {
   PanelLeftOpen,
   PanelRight,
   Search,
+  Shield,
   Sun,
   Users,
+  UsersRound,
   X,
 } from "lucide-react";
 import { VirtusHexLogo } from "@/components/BrandMarks";
@@ -61,6 +63,13 @@ const DASHBOARD_LINKS = [
   },
 ] as const;
 
+const TEAM_NAV_LINK = {
+  href: "/admin/team",
+  label: "Team",
+  icon: UsersRound,
+  exact: false,
+} as const;
+
 function SidebarBody({
   pathname,
   collapsed,
@@ -80,6 +89,7 @@ function SidebarBody({
   onRequestSignOut: () => void;
   isMobile?: boolean;
 }) {
+  const navLinks = [...DASHBOARD_LINKS, TEAM_NAV_LINK];
   return (
     <div className="flex flex-col justify-between h-full">
       <div>
@@ -150,7 +160,7 @@ function SidebarBody({
 
               {dashboardOpen && (
                 <div className="mt-1.5 ml-3 pl-3 border-l border-zinc-200 dark:border-zinc-800 space-y-1">
-                  {DASHBOARD_LINKS.map((item) => {
+                  {navLinks.map((item) => {
                     const Icon = item.icon;
                     const isActive = item.exact
                       ? pathname === item.href
@@ -176,7 +186,7 @@ function SidebarBody({
             </div>
           ) : (
             <div className="flex flex-col items-center gap-2">
-              {DASHBOARD_LINKS.map((item) => {
+              {navLinks.map((item) => {
                 const Icon = item.icon;
                 const isActive = item.exact
                   ? pathname === item.href
@@ -242,6 +252,33 @@ function SidebarBody({
         </button>
       </div>
     </div>
+  );
+}
+
+function RoleMicroBadge({
+  isSuperAdmin,
+  className = "",
+}: {
+  isSuperAdmin: boolean;
+  className?: string;
+}) {
+  if (isSuperAdmin) {
+    return (
+      <span
+        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-medium leading-none bg-indigo-50 text-indigo-600 border border-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-500/25 ${className}`.trim()}
+      >
+        <Shield className="w-[10px] h-[10px] shrink-0" aria-hidden="true" />
+        <span>Super Admin</span>
+      </span>
+    );
+  }
+
+  return (
+    <span
+      className={`inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-medium leading-none bg-zinc-100 text-zinc-600 border border-zinc-200 dark:bg-white/[0.06] dark:text-zinc-400 dark:border-white/[0.08] ${className}`.trim()}
+    >
+      Admin
+    </span>
   );
 }
 
@@ -342,7 +379,8 @@ export default function AdminShell({
   const initials = getEmailInitials(adminEmail);
   const pathname = usePathname();
   const router = useRouter();
-  const { candidates, recruiters } = useAdminData();
+  const { candidates, recruiters, userRole } = useAdminData();
+  const isSuperAdmin = userRole === "super_admin";
   const { theme, toggleTheme } = useAdminTheme();
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -786,9 +824,13 @@ export default function AdminShell({
                 <span className="w-6 h-6 rounded-full bg-indigo-50 dark:bg-indigo-500/20 text-[#4B4AEF] dark:text-indigo-300 text-[10.5px] font-semibold flex items-center justify-center shrink-0">
                   {initials}
                 </span>
-                <span className="hidden lg:inline-block max-w-[150px] truncate text-[12.5px] font-medium text-zinc-800 dark:text-zinc-200">
+                <span className="hidden lg:inline-block max-w-[160px] truncate text-[12.5px] font-medium text-zinc-800 dark:text-zinc-200">
                   {adminEmail}
                 </span>
+                <RoleMicroBadge
+                  isSuperAdmin={isSuperAdmin}
+                  className="hidden sm:inline-flex shrink-0"
+                />
                 <ChevronDown
                   className={`w-[13px] h-[13px] text-zinc-400 transition-transform duration-150 ${profileOpen ? "rotate-180" : ""
                     }`}
@@ -796,14 +838,20 @@ export default function AdminShell({
               </button>
 
               {profileOpen && (
-                <div className="absolute right-0 mt-2 w-[224px] rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-[0_14px_34px_-12px_rgba(22,24,34,0.16)] dark:shadow-[0_16px_40px_-12px_rgba(0,0,0,0.7)] p-1.5 z-40">
+                <div className="absolute right-0 mt-2 w-[236px] rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-[0_14px_34px_-12px_rgba(22,24,34,0.16)] dark:shadow-[0_16px_40px_-12px_rgba(0,0,0,0.7)] p-1.5 z-40">
                   <div className="px-2.5 py-2 border-b border-zinc-100 dark:border-zinc-800 mb-1">
-                    <p className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-zinc-400 dark:text-zinc-500">
-                      Signed in as
-                    </p>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+                        Signed in as
+                      </p>
+                      <RoleMicroBadge
+                        isSuperAdmin={isSuperAdmin}
+                        className="shrink-0"
+                      />
+                    </div>
                     <p
                       title={adminEmail}
-                      className="text-[12px] font-medium text-zinc-900 dark:text-zinc-100 truncate mt-0.5"
+                      className="text-xs font-medium text-zinc-900 dark:text-zinc-100 truncate mt-1"
                     >
                       {adminEmail}
                     </p>

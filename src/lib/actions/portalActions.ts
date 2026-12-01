@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminUser } from "@/lib/supabase/adminAuth";
+import { isSuperAdminUser, requireAdminUser } from "@/lib/supabase/adminAuth";
 import type {
   Candidate,
   CandidateStatus,
@@ -385,6 +385,9 @@ export async function deleteCandidateAction(
 ): Promise<PortalMutationResult> {
   const adminUser = await requireAdminUser();
   if (!adminUser) return { success: false, error: "Unauthorized" };
+  if (!isSuperAdminUser(adminUser)) {
+    throw new Error("Unauthorized: Only Super Admins can delete candidates.");
+  }
 
   if (!UUID_RE.test(candidateId)) {
     return { success: false, error: "Invalid candidate identifier." };
@@ -521,6 +524,9 @@ export async function deleteRecruiterRequestAction(
 ): Promise<PortalMutationResult> {
   const adminUser = await requireAdminUser();
   if (!adminUser) return { success: false, error: "Unauthorized" };
+  if (!isSuperAdminUser(adminUser)) {
+    throw new Error("Unauthorized: Only Super Admins can delete requisitions.");
+  }
 
   if (!UUID_RE.test(requestId)) {
     return { success: false, error: "Invalid requisition identifier." };
