@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   Check,
@@ -215,8 +215,11 @@ export default function AdminCandidatesClient({
   const copyTimerRef = useRef<number | null>(null);
   const menuCloseTimerRef = useRef<number | null>(null);
 
+  const router = useRouter();
   const searchParams = useSearchParams();
   const urlQuery = searchParams.get("q") ?? "";
+  const urlCandidateId = searchParams.get("candidateId");
+  const handledUrlCandidateRef = useRef<string | null>(null);
 
   useEffect(() => {
     setCandidates(initialCandidates);
@@ -226,6 +229,18 @@ export default function AdminCandidatesClient({
     setSearchQuery(urlQuery);
     setCurrentPage(1);
   }, [urlQuery]);
+
+  useEffect(() => {
+    if (!urlCandidateId) {
+      handledUrlCandidateRef.current = null;
+      return;
+    }
+    if (handledUrlCandidateRef.current === urlCandidateId) return;
+    if (candidates.some((c) => c.id === urlCandidateId)) {
+      handledUrlCandidateRef.current = urlCandidateId;
+      setSelectedCandidateId(urlCandidateId);
+    }
+  }, [urlCandidateId, candidates]);
 
   useEffect(() => {
     return () => {
@@ -1134,7 +1149,17 @@ export default function AdminCandidatesClient({
 
       <CandidateDetailDrawer
         candidate={activeCandidate}
-        onClose={() => setSelectedCandidateId(null)}
+        onClose={() => {
+          setSelectedCandidateId(null);
+          if (searchParams.has("candidateId")) {
+            const nextParams = new URLSearchParams(searchParams.toString());
+            nextParams.delete("candidateId");
+            const qs = nextParams.toString();
+            router.replace(qs ? `/admin/candidates?${qs}` : "/admin/candidates", {
+              scroll: false,
+            });
+          }
+        }}
         onUpdateStatus={handleUpdateCandidateStatus}
         onSaveNotes={handleSaveCandidateNotes}
       />

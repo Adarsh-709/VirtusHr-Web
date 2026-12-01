@@ -1,6 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import {
+  getRecommendedCandidates,
+  type CandidateRecommendation,
+  type MatchableCandidate,
+  type MatchableRequisition,
+} from "@/lib/matching/candidateMatcher";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isSuperAdminUser, requireAdminUser } from "@/lib/supabase/adminAuth";
 import type {
@@ -596,4 +602,123 @@ export async function deleteRecruiterRequestAction(
   revalidatePath("/admin/recruiters");
   revalidatePath("/admin", "layout");
   return { success: true };
+}
+
+export type RecommendedCandidatesResult =
+  | { success: true; recommendations: CandidateRecommendation[] }
+  | { success: false; error: string };
+
+/**
+ * Computes rule-based top <=5 candidate recommendations for a given requisition
+ * completely on the server using minimal candidate columns.
+ */
+export async function getRecommendedCandidatesAction(
+  requisitionId: string
+): Promise<RecommendedCandidatesResult> {
+  const adminUser = await requireAdminUser();
+  if (!adminUser) {
+    return { success: false, error: "Unauthorized" };
+  }
+
+  const trimmedId = String(requisitionId ?? "").trim();
+  if (!UUID_RE.test(trimmedId)) {
+    return { success: false, error: "Invalid requisition identifier." };
+  }
+
+  const adminSupabase = createAdminClient();
+  const { data: reqRow, error: reqError } = await adminSupabase
+    .from("recruiter_requests")
+    .select(
+      "id, job_title, industry, location, work_mode, experience_range, mandatory_skills, hiring_timeline"
+    )
+    .eq("id", trimmedId)
+    .maybeSingle();
+
+  if (reqError) {
+    console.error(
+      "[getRecommendedCandidatesAction] Requisition lookup failed:",
+      reqError.message
+    );
+    return { success: false, error: "Unable to load requisition criteria." };
+  }
+
+  if (!reqRow) {
+    return { success: false, error: "Requisition not found." };
+  }
+
+  const allCandidates: MatchableCandidate[] = [];
+  let cursor: { created_at: string; id: string } | null = null;
+
+  for (;;) {
+    let query = adminSupabase
+      .from("candidates")
+      .select(
+        "id, full_name, current_job_title, total_experience, industry, preferred_industry, key_skills, current_city, current_state, current_city_state, availability, status, created_at"
+      )
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .limit(SUPABASE_PAGE_SIZE);
+
+    if (cursor) {
+      query = query.or(
+        `created_at.lt.${cursor.created_at},and(created_at.eq.${cursor.created_at},id.lt.${cursor.id})`
+      );
+    }
+
+    const { data, error } = await query;
+
+    if (error) {
+      console.error(
+        "[getRecommendedCandidatesAction] Candidate query failed:",
+        error.message
+      );
+      return {
+        success: false,
+        error: "Unable to compute candidate recommendations.",
+      };
+    }
+
+    if (!data || data.length === 0) break;
+
+    for (const row of data) {
+      allCandidates.push({
+        id: String(row.id),
+        full_name: String(row.full_name ?? ""),
+        current_job_title: String(row.current_job_title ?? ""),
+        total_experience: String(row.total_experience ?? ""),
+        industry: String(row.industry ?? ""),
+        preferred_industry: String(row.preferred_industry ?? ""),
+        key_skills: normalizeStringArray(row.key_skills),
+        current_city: row.current_city ? String(row.current_city) : null,
+        current_state: row.current_state ? String(row.current_state) : null,
+        current_city_state: String(row.current_city_state ?? ""),
+        availability: String(row.availability ?? ""),
+        status: String(row.status ?? ""),
+        created_at: row.created_at ? String(row.created_at) : null,
+      });
+    }
+
+    if (data.length < SUPABASE_PAGE_SIZE) break;
+    const last = data[data.length - 1];
+    if (!last?.created_at || !last?.id) break;
+    cursor = { created_at: String(last.created_at), id: String(last.id) };
+  }
+
+  const requisitionCriteria: MatchableRequisition = {
+    id: String(reqRow.id),
+    job_title: String(reqRow.job_title ?? ""),
+    industry: String(reqRow.industry ?? ""),
+    location: String(reqRow.location ?? ""),
+    work_mode: String(reqRow.work_mode ?? "On-site"),
+    experience_range: String(reqRow.experience_range ?? ""),
+    mandatory_skills: normalizeStringArray(reqRow.mandatory_skills),
+    hiring_timeline: String(reqRow.hiring_timeline ?? ""),
+  };
+
+  const recommendations = getRecommendedCandidates(
+    requisitionCriteria,
+    allCandidates
+  );
+
+  return { success: true, recommendations };
 }
